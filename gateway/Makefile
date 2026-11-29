@@ -1,0 +1,4 @@
+.PHONY: reload
+
+reload:
+	docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile

@@ -1,0 +1,123 @@
+(cf_tls) {
+        tls {
+                dns cloudflare {env.CF_API_TOKEN}
+                resolvers 1.1.1.1
+        }
+}
+
+# public
+
+jellyfin.sudicodes.xyz {
+        import cf_tls
+        reverse_proxy {$MEDIA_IP}:{$JELLYFIN_PORT}
+}
+
+requests.sudicodes.xyz {
+        import cf_tls
+        reverse_proxy {$MEDIA_IP}:{$SEERR_PORT}
+}
+
+music.sudicodes.xyz {
+        import cf_tls
+        reverse_proxy {$MEDIA_IP}:{$MUSIC_PORT}
+}
+
+*.home.sudicodes.xyz {
+        import cf_tls
+
+        @outside not remote_ip private_ranges 100.64.0.0/10
+        handle @outside {
+                abort
+        }
+
+        # host
+
+        @pve host pve.home.sudicodes.xyz
+        handle @pve {
+                reverse_proxy https://{$PVE_IP}:{$PVE_PORT} {
+                        transport http {
+                                tls_insecure_skip_verify
+                        }
+                }
+        }
+
+        # monitoring stack
+
+        @grafana host grafana.home.sudicodes.xyz
+        handle @grafana {
+                reverse_proxy {$MONITORING_IP}:{$GRAFANA_PORT}
+        }
+
+        @prometheus host prometheus.home.sudicodes.xyz
+        handle @prometheus {
+                reverse_proxy {$MONITORING_IP}:{$PROMETHEUS_PORT}
+        }
+
+        @alertmanager host alertmanager.home.sudicodes.xyz
+        handle @alertmanager {
+                reverse_proxy {$MONITORING_IP}:{$ALERTMANAGER_PORT}
+        }
+
+        @kuma host kuma.home.sudicodes.xyz
+        handle @kuma {
+                reverse_proxy {$MONITORING_IP}:{$KUMA_PORT}
+        }
+
+        # media stack
+
+        @jellyfin host jellyfin.home.sudicodes.xyz
+        handle @jellyfin {
+                reverse_proxy {$MEDIA_IP}:{$JELLYFIN_PORT}
+        }
+
+        @qbt host qbt.home.sudicodes.xyz
+        handle @qbt {
+                reverse_proxy {$MEDIA_IP}:{$QBT_PORT}
+        }
+
+        @prowlarr host prowlarr.home.sudicodes.xyz
+        handle @prowlarr {
+                reverse_proxy {$MEDIA_IP}:{$PROWLARR_PORT}
+        }
+
+        @seerr host seerr.home.sudicodes.xyz
+        handle @seerr {
+                reverse_proxy {$MEDIA_IP}:{$SEERR_PORT}
+        }
+
+        @sonarr host sonarr.home.sudicodes.xyz
+        handle @sonarr {
+                reverse_proxy {$MEDIA_IP}:{$SONARR_PORT}
+        }
+
+        @radarr host radarr.home.sudicodes.xyz
+        handle @radarr {
+                reverse_proxy {$MEDIA_IP}:{$RADARR_PORT}
+        }
+
+        @lidarr host lidarr.home.sudicodes.xyz
+        handle @lidarr {
+                reverse_proxy {$MEDIA_IP}:{$LIDARR_PORT}
+        }
+
+        @navidrome host navidrome.home.sudicodes.xyz
+        handle @navidrome {
+                reverse_proxy {$MEDIA_IP}:{$NAVIDROME_PORT}
+        }
+
+        # music stack
+
+        @slskd host slskd.home.sudicodes.xyz
+        handle @slskd {
+                reverse_proxy {$MEDIA_IP}:{$SLSKD_PORT}
+        }
+
+        @music host music.home.sudicodes.xyz
+        handle @music {
+                reverse_proxy {$MEDIA_IP}:{$MUSIC_PORT}
+        }
+
+        handle {
+                respond "no such service" 404
+        }
+}
