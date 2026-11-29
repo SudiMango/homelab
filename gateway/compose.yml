@@ -13,3 +13,28 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy/data:/data
       - ./caddy/config:/config
+    networks:
+      - gateway-net
+
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_IP}:53:53/tcp"
+      - "${GATEWAY_IP}:53:53/udp"
+    environment:
+      TZ: America/Vancouver
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
+      FTLCONF_dns_upstreams: "1.1.1.1;9.9.9.9"
+      FTLCONF_dns_listeningMode: "all"
+      FTLCONF_misc_dnsmasq_lines: "address=/home.sudicodes.xyz/${GATEWAY_IP};server=/_acme-challenge.home.sudicodes.xyz/1.1.1.1"
+    volumes:
+      - ./pihole/etc-pihole:/etc/pihole
+    networks:
+      - gateway-net
+
+networks:
+  gateway-net:
+    name: gateway-net
+    driver: bridge

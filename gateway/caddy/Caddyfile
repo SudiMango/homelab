@@ -41,6 +41,13 @@ music.sudicodes.xyz {
                 }
         }
 
+        # network stack
+
+        @pihole host pihole.home.sudicodes.xyz
+        handle @pihole {
+            reverse_proxy pihole:80
+        }
+
         # monitoring stack
 
         @grafana host grafana.home.sudicodes.xyz
