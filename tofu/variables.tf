@@ -4,7 +4,7 @@ variable "proxmox_endpoint" {
   type = string
 }
 
-variable "api_token" {
+variable "pve_root_password" {
   type      = string
   sensitive = true
 }
@@ -24,8 +24,8 @@ variable "ssh_public_key" {
 # Other
 
 variable "gateway_ip" {
-  type = string
-  default = "192.168.10.15/24"
+  type    = string
+  default = "192.168.10.6/24"
 }
 
 variable "datastore_id" {

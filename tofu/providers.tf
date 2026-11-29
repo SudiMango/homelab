@@ -1,10 +1,11 @@
 provider "proxmox" {
-  endpoint = var.proxmox_endpoint
-  api_token = var.api_token
-  insecure = true
+  endpoint  = var.proxmox_endpoint
+  username = "root@pam"
+  password = var.pve_root_password
+  insecure  = true
 
   ssh {
     agent    = true
-    username = "tofu"
+    username = "root"
   }
 }
