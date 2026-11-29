@@ -1,0 +1,30 @@
+- name: Set up gateway LXC
+  hosts: gateway
+  gather_facts: false
+
+  pre_tasks:
+    - name: Ensure python3 is present
+      ansible.builtin.raw: test -x /usr/bin/python3 || (apt-get update && apt-get install -y python3)
+      changed_when: false
+
+  tasks:
+    - name: apt update and upgrade
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+
+    - name: Install curl and CA certs
+      ansible.builtin.apt:
+        name: [curl, ca-certificates]
+        state: present
+
+    - name: Download Docker install script
+      ansible.builtin.get_url:
+        url: https://get.docker.com
+        dest: /tmp/get-docker.sh
+        mode: "0755"
+
+    - name: Run Docker install script
+      ansible.builtin.command: sh /tmp/get-docker.sh
+      args:
+        creates: /usr/bin/docker
