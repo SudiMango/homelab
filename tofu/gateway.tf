@@ -1,7 +1,7 @@
 resource "proxmox_virtual_environment_container" "gateway" {
   node_name     = var.node_name
-  vm_id         = 105
-  description   = "Caddy, Pi-hole, Tailscale"
+  vm_id         = 100
+  description   = "gateway hosting caddy, pihole, & tailscale"
   unprivileged  = true
   start_on_boot = true
 
