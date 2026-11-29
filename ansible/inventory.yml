@@ -1,0 +1,8 @@
+all:
+  vars:
+    ansible_user: root
+  children:
+    lxcs:
+      hosts:
+        gateway:
+          ansible_host: 192.168.10.6

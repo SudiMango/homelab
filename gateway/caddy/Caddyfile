@@ -1,0 +1,130 @@
+(cf_tls) {
+        tls {
+                dns cloudflare {env.CF_API_TOKEN}
+                resolvers 1.1.1.1
+        }
+}
+
+# public
+
+jellyfin.sudicodes.xyz {
+        import cf_tls
+        reverse_proxy 192.168.10.10:8096
+}
+
+requests.sudicodes.xyz {
+        import cf_tls
+        reverse_proxy 192.168.10.10:5055
+}
+
+music.sudicodes.xyz {
+        import cf_tls
+        reverse_proxy 192.168.10.10:3001
+}
+
+*.home.sudicodes.xyz {
+        import cf_tls
+
+        @outside not remote_ip private_ranges 100.64.0.0/10
+        handle @outside {
+                abort
+        }
+
+        # host
+
+        @pve host pve.home.sudicodes.xyz
+        handle @pve {
+                reverse_proxy https://192.168.10.5:8006 {
+                        transport http {
+                                tls_insecure_skip_verify
+                        }
+                }
+        }
+
+        # network stack
+
+        @pihole host pihole.home.sudicodes.xyz
+        handle @pihole {
+            reverse_proxy pihole:80
+        }
+
+        # monitoring stack
+
+        @grafana host grafana.home.sudicodes.xyz
+        handle @grafana {
+                reverse_proxy 192.168.10.7:3000
+        }
+
+        @prometheus host prometheus.home.sudicodes.xyz
+        handle @prometheus {
+                reverse_proxy 192.168.10.7:9090
+        }
+
+        @alertmanager host alertmanager.home.sudicodes.xyz
+        handle @alertmanager {
+                reverse_proxy 192.168.10.7:9093
+        }
+
+        @kuma host kuma.home.sudicodes.xyz
+        handle @kuma {
+                reverse_proxy 192.168.10.7:3001
+        }
+
+        # media stack
+
+        @jellyfin host jellyfin.home.sudicodes.xyz
+        handle @jellyfin {
+                reverse_proxy 192.168.10.10:8096
+        }
+
+        @qbt host qbt.home.sudicodes.xyz
+        handle @qbt {
+                reverse_proxy 192.168.10.10:8080
+        }
+
+        @prowlarr host prowlarr.home.sudicodes.xyz
+        handle @prowlarr {
+                reverse_proxy 192.168.10.10:9696
+        }
+
+        @seerr host seerr.home.sudicodes.xyz
+        handle @seerr {
+                reverse_proxy 192.168.10.10:5055
+        }
+
+        @sonarr host sonarr.home.sudicodes.xyz
+        handle @sonarr {
+                reverse_proxy 192.168.10.10:8989
+        }
+
+        @radarr host radarr.home.sudicodes.xyz
+        handle @radarr {
+                reverse_proxy 192.168.10.10:7878
+        }
+
+        @lidarr host lidarr.home.sudicodes.xyz
+        handle @lidarr {
+                reverse_proxy 192.168.10.10:8686
+        }
+
+        @navidrome host navidrome.home.sudicodes.xyz
+        handle @navidrome {
+                reverse_proxy 192.168.10.10:4533
+        }
+
+        # music stack
+
+        @slskd host slskd.home.sudicodes.xyz
+        handle @slskd {
+                reverse_proxy 192.168.10.10:5030
+        }
+
+        @music host music.home.sudicodes.xyz
+        handle @music {
+                reverse_proxy 192.168.10.10:3001
+        }
+
+        handle {
+                respond "no such service" 404
+        }
+}

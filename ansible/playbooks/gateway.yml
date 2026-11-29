@@ -1,0 +1,88 @@
+- name: Set up gateway LXC
+  hosts: gateway
+  gather_facts: false
+
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 22
+        timeout: 120
+      delegate_to: localhost
+    - name: Ensure python3 is present
+      ansible.builtin.raw: test -x /usr/bin/python3 || (apt-get update && apt-get install -y python3)
+      changed_when: false
+
+  tasks:
+    - name: apt update and upgrade
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+
+    - name: Install curl and CA certs
+      ansible.builtin.apt:
+        name: [curl, ca-certificates, rsync]
+        state: present
+
+    - name: Download Docker install script
+      ansible.builtin.get_url:
+        url: https://get.docker.com
+        dest: /tmp/get-docker.sh
+        mode: "0755"
+
+    - name: Run Docker install script
+      ansible.builtin.command: sh /tmp/get-docker.sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Remove Docker install script
+      ansible.builtin.file:
+        path: /tmp/get-docker.sh
+        state: absent
+
+    - name: Enable IP forwarding (Tailscale subnet router / exit node)
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-tailscale.conf
+        content: |
+          net.ipv4.ip_forward=1
+          net.ipv6.conf.all.forwarding=1
+        mode: "0644"
+      notify: Reload sysctl
+
+    - name: Apply sysctl before starting Tailscale
+      ansible.builtin.meta: flush_handlers
+
+    - name: Copy gateway folder to /gateway
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../../gateway/"
+        dest: /gateway/
+        owner: false
+        group: false
+        # runtime data stays on the container, not overwritten from the laptop
+        rsync_opts:
+          - "--exclude=caddy/data"
+          - "--exclude=caddy/config"
+          - "--exclude=pihole/etc-pihole"
+          - "--exclude=tailscale/*"
+          - "--exclude=.git"
+
+    - name: Set GATEWAY_IP to the container's IP
+      ansible.builtin.lineinfile:
+        path: /gateway/.env
+        regexp: '^GATEWAY_IP='
+        line: "GATEWAY_IP={{ ansible_host }}"
+
+    - name: Lock down .env
+      ansible.builtin.file:
+        path: /gateway/.env
+        mode: "0600"
+
+    - name: Start gateway stack
+      community.docker.docker_compose_v2:
+        project_src: /gateway
+        build: always
+        state: present
+
+  handlers:
+    - name: Reload sysctl
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/99-tailscale.conf
