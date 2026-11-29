@@ -1,3 +1,5 @@
 caddy/config
 caddy/data
 pihole/etc-pihole
+tailscale/*
+!tailscale/.gitkeep
