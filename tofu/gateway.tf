@@ -14,6 +14,9 @@ resource "proxmox_virtual_environment_container" "gateway" {
     dedicated = 1024
     swap      = 512
   }
+  device_passthrough {
+    path = "/dev/net/tun"
+  }
 
   disk {
     datastore_id = var.datastore_id

@@ -9,17 +9,17 @@
 
 jellyfin.sudicodes.xyz {
         import cf_tls
-        reverse_proxy {$MEDIA_IP}:{$JELLYFIN_PORT}
+        reverse_proxy 192.168.10.10:8096
 }
 
 requests.sudicodes.xyz {
         import cf_tls
-        reverse_proxy {$MEDIA_IP}:{$SEERR_PORT}
+        reverse_proxy 192.168.10.10:5055
 }
 
 music.sudicodes.xyz {
         import cf_tls
-        reverse_proxy {$MEDIA_IP}:{$MUSIC_PORT}
+        reverse_proxy 192.168.10.10:3001
 }
 
 *.home.sudicodes.xyz {
@@ -34,7 +34,7 @@ music.sudicodes.xyz {
 
         @pve host pve.home.sudicodes.xyz
         handle @pve {
-                reverse_proxy https://{$PVE_IP}:{$PVE_PORT} {
+                reverse_proxy https://192.168.10.5:8006 {
                         transport http {
                                 tls_insecure_skip_verify
                         }
@@ -52,76 +52,76 @@ music.sudicodes.xyz {
 
         @grafana host grafana.home.sudicodes.xyz
         handle @grafana {
-                reverse_proxy {$MONITORING_IP}:{$GRAFANA_PORT}
+                reverse_proxy 192.168.10.7:3000
         }
 
         @prometheus host prometheus.home.sudicodes.xyz
         handle @prometheus {
-                reverse_proxy {$MONITORING_IP}:{$PROMETHEUS_PORT}
+                reverse_proxy 192.168.10.7:9090
         }
 
         @alertmanager host alertmanager.home.sudicodes.xyz
         handle @alertmanager {
-                reverse_proxy {$MONITORING_IP}:{$ALERTMANAGER_PORT}
+                reverse_proxy 192.168.10.7:9093
         }
 
         @kuma host kuma.home.sudicodes.xyz
         handle @kuma {
-                reverse_proxy {$MONITORING_IP}:{$KUMA_PORT}
+                reverse_proxy 192.168.10.7:3001
         }
 
         # media stack
 
         @jellyfin host jellyfin.home.sudicodes.xyz
         handle @jellyfin {
-                reverse_proxy {$MEDIA_IP}:{$JELLYFIN_PORT}
+                reverse_proxy 192.168.10.10:8096
         }
 
         @qbt host qbt.home.sudicodes.xyz
         handle @qbt {
-                reverse_proxy {$MEDIA_IP}:{$QBT_PORT}
+                reverse_proxy 192.168.10.10:8080
         }
 
         @prowlarr host prowlarr.home.sudicodes.xyz
         handle @prowlarr {
-                reverse_proxy {$MEDIA_IP}:{$PROWLARR_PORT}
+                reverse_proxy 192.168.10.10:9696
         }
 
         @seerr host seerr.home.sudicodes.xyz
         handle @seerr {
-                reverse_proxy {$MEDIA_IP}:{$SEERR_PORT}
+                reverse_proxy 192.168.10.10:5055
         }
 
         @sonarr host sonarr.home.sudicodes.xyz
         handle @sonarr {
-                reverse_proxy {$MEDIA_IP}:{$SONARR_PORT}
+                reverse_proxy 192.168.10.10:8989
         }
 
         @radarr host radarr.home.sudicodes.xyz
         handle @radarr {
-                reverse_proxy {$MEDIA_IP}:{$RADARR_PORT}
+                reverse_proxy 192.168.10.10:7878
         }
 
         @lidarr host lidarr.home.sudicodes.xyz
         handle @lidarr {
-                reverse_proxy {$MEDIA_IP}:{$LIDARR_PORT}
+                reverse_proxy 192.168.10.10:8686
         }
 
         @navidrome host navidrome.home.sudicodes.xyz
         handle @navidrome {
-                reverse_proxy {$MEDIA_IP}:{$NAVIDROME_PORT}
+                reverse_proxy 192.168.10.10:4533
         }
 
         # music stack
 
         @slskd host slskd.home.sudicodes.xyz
         handle @slskd {
-                reverse_proxy {$MEDIA_IP}:{$SLSKD_PORT}
+                reverse_proxy 192.168.10.10:5030
         }
 
         @music host music.home.sudicodes.xyz
         handle @music {
-                reverse_proxy {$MEDIA_IP}:{$MUSIC_PORT}
+                reverse_proxy 192.168.10.10:3001
         }
 
         handle {

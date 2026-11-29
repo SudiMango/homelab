@@ -25,6 +25,7 @@ variable "ssh_public_key" {
 
 variable "gateway_ip" {
   type = string
+  default = "192.168.10.15/24"
 }
 
 variable "datastore_id" {
