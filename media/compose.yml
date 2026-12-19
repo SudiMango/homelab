@@ -1,0 +1,13 @@
+include:
+  - path: downloads/compose.yml
+    env_file: .env
+  - path: arr/compose.yml
+    env_file: .env
+  - path: aurral/compose.yml
+    env_file: .env
+  - path: jellyfin/compose.yml
+    env_file: .env
+
+networks:
+  default:
+    name: arrnet

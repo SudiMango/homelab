@@ -1,0 +1,15 @@
+services:
+  aurral:
+    container_name: aurral
+    image: ghcr.io/lklynet/aurral:latest
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ../appdata/aurral:/config
+      - /data:/data
+    ports:
+      - 3001:3001
