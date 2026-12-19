@@ -58,4 +58,8 @@ resource "proxmox_virtual_environment_container" "this" {
     template_file_id = var.template_file_id
     type             = var.os_type
   }
+
+  lifecycle { 
+    ignore_changes = [operating_system[0].template_file_id] 
+  }
 }
