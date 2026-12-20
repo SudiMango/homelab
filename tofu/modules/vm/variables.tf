@@ -46,14 +46,23 @@ variable "memory" {
 }
 
 variable "disk_size" {
-  type        = number
-  default     = 16
+  type    = number
+  default = 16
+}
+
+variable "pci_devices" {
+  type = list(object({
+    id      = optional(string)
+    mapping = optional(string)
+    pcie    = optional(bool, true)
+  }))
+  default = []
 }
 
 # Image
 
 variable "image_file_id" {
-  type        = string
+  type = string
 }
 
 # Network
@@ -71,8 +80,8 @@ variable "dns_servers" {
 # Cloud-init
 
 variable "vendor_data_file_id" {
-  type        = string
-  default     = null
+  type    = string
+  default = null
 }
 
 # Access
