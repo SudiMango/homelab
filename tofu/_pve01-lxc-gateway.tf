@@ -12,7 +12,9 @@ module "gateway" {
   disk_size = 8
   tun       = true
 
-  ip          = "192.168.10.6/24"
+  template_file_id = proxmox_download_file.debian_trixie_lxc_pve01.id
+
+  ip = "192.168.10.100/24"
 
   ssh_public_keys = [var.ssh_public_key]
 }

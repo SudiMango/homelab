@@ -1,0 +1,141 @@
+- name: Set up media VM
+  hosts: media
+  gather_facts: false
+  become: true
+  vars:
+    media_dir: /opt/media
+    swap_size: 2G
+
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 22
+        timeout: 120
+      delegate_to: localhost
+      become: false
+    - name: Ensure python3 is present
+      ansible.builtin.raw: test -x /usr/bin/python3 || (apt-get update && apt-get install -y python3)
+      changed_when: false
+
+  tasks:
+    - name: apt update and upgrade
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+
+    - name: Install required packages
+      ansible.builtin.apt:
+        name: [curl, ca-certificates, rsync, tree, htop, ncdu]
+        state: present
+
+    # After a kernel upgrade + reboot, re-run the playbook to get it for the new kernel.
+    - name: Get running kernel version
+      ansible.builtin.command: uname -r
+      register: kernel
+      changed_when: false
+      check_mode: false
+
+    - name: Install GPU kernel modules and Intel media drivers
+      ansible.builtin.apt:
+        name:
+          - "linux-modules-extra-{{ kernel.stdout }}"
+          - intel-media-va-driver-non-free
+          - vainfo
+        state: present
+      register: gpu_packages
+
+    - name: Load i915 now (first run, before any reboot)
+      community.general.modprobe:
+        name: i915
+        state: present
+      when: gpu_packages.changed and not ansible_check_mode
+
+    - name: Allow the login user to use the GPU
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        groups: [video, render]
+        append: true
+
+    - name: Set up swap file
+      block:
+        - name: Create swap file
+          ansible.builtin.command: fallocate -l {{ swap_size }} /swapfile
+          args:
+            creates: /swapfile
+          register: swapfile
+
+        - name: Restrict swap file permissions
+          ansible.builtin.file:
+            path: /swapfile
+            mode: "0600"
+          when: not (ansible_check_mode and swapfile.changed)
+
+        - name: Format swap file
+          ansible.builtin.command: mkswap /swapfile
+          when: swapfile.changed
+
+        - name: Enable swap file now
+          ansible.builtin.command: swapon /swapfile
+          when: swapfile.changed
+
+        - name: Enable swap file on boot
+          ansible.builtin.lineinfile:
+            path: /etc/fstab
+            line: "/swapfile none swap sw 0 0"
+
+    - name: Download Docker install script
+      ansible.builtin.get_url:
+        url: https://get.docker.com
+        dest: /tmp/get-docker.sh
+        mode: "0755"
+
+    - name: Run Docker install script
+      ansible.builtin.command: sh /tmp/get-docker.sh
+      args:
+        creates: /usr/bin/docker
+      register: docker_install
+
+    - name: Remove Docker install script
+      ansible.builtin.file:
+        path: /tmp/get-docker.sh
+        state: absent
+
+    # Takes effect on the next login (log out and back in, or run `newgrp docker`)
+    - name: Add the login user to the docker group
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: true
+      when: not (ansible_check_mode and docker_install.changed)
+
+    - name: Create media folder owned by the login user
+      ansible.builtin.file:
+        path: "{{ media_dir }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+
+    - name: Copy media folder to /opt/media
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../../media/"
+        dest: "{{ media_dir }}/"
+        owner: false
+        group: false
+        rsync_opts:
+          - "--exclude=appdata"
+      become: false
+      register: media_sync
+    
+    - name: Lock down .env
+      ansible.builtin.file:
+        path: "{{ media_dir }}/.env"
+        mode: "0600"
+      when: not (ansible_check_mode and media_sync.changed)
+
+    - name: Start media stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ media_dir }}"
+        state: present
+      when: not (ansible_check_mode and (docker_install.changed or media_sync.changed))

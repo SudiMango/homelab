@@ -9,17 +9,17 @@
 
 jellyfin.sudicodes.xyz {
         import cf_tls
-        reverse_proxy 192.168.10.10:8096
+        reverse_proxy 192.168.10.120:8096
 }
 
 requests.sudicodes.xyz {
         import cf_tls
-        reverse_proxy 192.168.10.10:5055
+        reverse_proxy 192.168.10.120:5055
 }
 
 music.sudicodes.xyz {
         import cf_tls
-        reverse_proxy 192.168.10.10:3001
+        reverse_proxy 192.168.10.120:3001
 }
 
 *.home.sudicodes.xyz {
@@ -74,54 +74,54 @@ music.sudicodes.xyz {
 
         @jellyfin host jellyfin.home.sudicodes.xyz
         handle @jellyfin {
-                reverse_proxy 192.168.10.10:8096
+                reverse_proxy 192.168.10.120:8096
         }
 
         @qbt host qbt.home.sudicodes.xyz
         handle @qbt {
-                reverse_proxy 192.168.10.10:8080
+                reverse_proxy 192.168.10.120:8080
         }
 
         @prowlarr host prowlarr.home.sudicodes.xyz
         handle @prowlarr {
-                reverse_proxy 192.168.10.10:9696
+                reverse_proxy 192.168.10.120:9696
         }
 
         @seerr host seerr.home.sudicodes.xyz
         handle @seerr {
-                reverse_proxy 192.168.10.10:5055
+                reverse_proxy 192.168.10.120:5055
         }
 
         @sonarr host sonarr.home.sudicodes.xyz
         handle @sonarr {
-                reverse_proxy 192.168.10.10:8989
+                reverse_proxy 192.168.10.120:8989
         }
 
         @radarr host radarr.home.sudicodes.xyz
         handle @radarr {
-                reverse_proxy 192.168.10.10:7878
+                reverse_proxy 192.168.10.120:7878
         }
 
         @lidarr host lidarr.home.sudicodes.xyz
         handle @lidarr {
-                reverse_proxy 192.168.10.10:8686
+                reverse_proxy 192.168.10.120:8686
         }
 
         @navidrome host navidrome.home.sudicodes.xyz
         handle @navidrome {
-                reverse_proxy 192.168.10.10:4533
+                reverse_proxy 192.168.10.120:4533
         }
 
         # music stack
 
         @slskd host slskd.home.sudicodes.xyz
         handle @slskd {
-                reverse_proxy 192.168.10.10:5030
+                reverse_proxy 192.168.10.120:5030
         }
 
         @music host music.home.sudicodes.xyz
         handle @music {
-                reverse_proxy 192.168.10.10:3001
+                reverse_proxy 192.168.10.120:3001
         }
 
         handle {
