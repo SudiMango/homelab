@@ -11,3 +11,7 @@ variable "pve_root_password" {
 variable "ssh_public_key" {
   type = string
 }
+
+variable "ci_ssh_public_key" {
+  type = string
+}

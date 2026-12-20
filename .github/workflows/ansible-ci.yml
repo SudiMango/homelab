@@ -1,0 +1,172 @@
+name: Ansible CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ansible/**"
+      - "gateway/**"
+      - "media/**"
+      - ".github/workflows/ansible-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ansible/**"
+      - "gateway/**"
+      - "media/**"
+      - ".github/workflows/ansible-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install Ansible
+        working-directory: ansible
+        run: |
+          pip install ansible-core ansible-lint
+          ansible-galaxy collection install -r requirements.yml
+
+      - name: ansible-lint
+        working-directory: ansible
+        run: ansible-lint
+
+      - name: Validate Docker Compose files
+        run: |
+          cp gateway/.env.example gateway/.env
+          cp media/.env.example media/.env
+          docker compose -f gateway/compose.yml config --quiet
+          docker compose -f media/compose.yml config --quiet
+
+  check:
+    name: Check (dry run)
+    runs-on: ubuntu-latest
+
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    concurrency:
+      group: ansible-check-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    env:
+      ANSIBLE_NOCOLOR: "1"
+      ANSIBLE_DISPLAY_SKIPPED_HOSTS: "false"
+      ANSIBLE_DISPLAY_OK_HOSTS: "false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Connect to tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          args: --accept-dns=false
+
+      - name: Load SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PVE_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install Ansible
+        working-directory: ansible
+        run: |
+          pip install ansible-core
+          ansible-galaxy collection install -r requirements.yml
+
+      - name: Run playbooks in check mode
+        id: check
+        working-directory: ansible
+        run: |
+          set +e
+          ansible-playbook playbooks/site.yml --check --diff > "$RUNNER_TEMP/check.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/check.log"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Build comment
+        env:
+          STATUS: ${{ steps.check.outputs.status }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          log="$RUNNER_TEMP/check.log"
+          body="$RUNNER_TEMP/comment.md"
+
+          recap=$(sed -n '/^PLAY RECAP/,$p' "$log" | tail -n +2 | sed '/^\s*$/d')
+          changed=$(printf '%s\n' "$recap" | grep -oE 'changed=[0-9]+' | awk -F= '{s+=$2} END {print s+0}')
+
+          if [ "$STATUS" != "0" ]; then
+            title="❌ Ansible check failed (exit code $STATUS)"
+          elif [ "${changed:-0}" -gt 0 ]; then
+            title="📝 Ansible check: $changed change(s) would be applied"
+          else
+            title="✅ Ansible check: no changes"
+          fi
+
+          # GitHub comments max out at 65536 chars; keep the tail of the log.
+          max=60000
+          output=$(cat "$log")
+          if [ "${#output}" -gt "$max" ]; then
+            output="... (truncated, see full log in the workflow run)
+          ${output: -$max}"
+          fi
+
+          {
+            echo "### $title"
+            echo
+            echo "\`ansible-playbook playbooks/site.yml --check --diff\` against commit \`${SHA:0:7}\` · [workflow run]($RUN_URL)"
+            echo
+            if [ -n "$recap" ]; then
+              echo '````'
+              printf '%s\n' "$recap"
+              echo '````'
+              echo
+            fi
+            echo '<details><summary>Output (ok/skipped tasks hidden)</summary>'
+            echo
+            echo '````diff'
+            printf '%s\n' "$output"
+            echo '````'
+            echo
+            echo '</details>'
+          } > "$body"
+
+      - name: Post sticky comment
+        uses: marocchino/sticky-pull-request-comment@v4
+        with:
+          header: ansible-check
+          path: ${{ runner.temp }}/comment.md
+
+      - name: Fail if check failed
+        if: steps.check.outputs.status != '0'
+        run: exit 1

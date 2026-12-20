@@ -16,5 +16,5 @@ module "gateway" {
 
   ip = "192.168.10.100/24"
 
-  ssh_public_keys = [var.ssh_public_key]
+  ssh_public_keys = [var.ssh_public_key, var.ci_ssh_public_key]
 }
