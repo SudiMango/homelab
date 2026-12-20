@@ -34,7 +34,7 @@ music.sudicodes.xyz {
 
         @pve host pve.home.sudicodes.xyz
         handle @pve {
-                reverse_proxy https://192.168.10.5:8006 {
+                reverse_proxy https://192.168.10.50:8006 {
                         transport http {
                                 tls_insecure_skip_verify
                         }
@@ -68,6 +68,13 @@ music.sudicodes.xyz {
         @kuma host kuma.home.sudicodes.xyz
         handle @kuma {
                 reverse_proxy 192.168.10.7:3001
+        }
+
+        # cloud
+
+        @seafile host seafile.home.sudicodes.xyz
+        handle @seafile {
+                reverse_proxy 192.168.10.102:80
         }
 
         # media stack
