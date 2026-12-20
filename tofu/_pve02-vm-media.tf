@@ -2,7 +2,7 @@ module "media" {
   source = "./modules/vm"
 
   node_name   = "pve02"
-  vm_id       = 101
+  vm_id       = 120
   name        = "media"
   username    = "sudi"
   description = "media stack: jellyfin, aurral, *arr, downloads behind gluetun"
