@@ -1,0 +1,78 @@
+name: Set up OpenTofu on the homelab network
+description: >
+  Installs OpenTofu, joins the tailnet (reaching the LAN through the subnet
+  router), loads the Proxmox SSH key into an agent and runs tofu init.
+
+inputs:
+  tailscale-oauth-client-id:
+    description: Tailscale OAuth client ID
+    required: true
+  tailscale-oauth-secret:
+    description: Tailscale OAuth client secret
+    required: true
+  ssh-private-key:
+    description: Private key that can SSH as root to the Proxmox nodes
+    required: true
+  ssh-known-hosts:
+    description: known_hosts lines for the Proxmox nodes (ssh-keyscan output)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install OpenTofu
+      uses: opentofu/setup-opentofu@v2
+      with:
+        tofu_version: "1.13.10"
+        tofu_wrapper: "false"
+
+    - name: Connect to tailnet
+      uses: tailscale/github-action@v4
+      with:
+        oauth-client-id: ${{ inputs.tailscale-oauth-client-id }}
+        oauth-secret: ${{ inputs.tailscale-oauth-secret }}
+        tags: tag:ci
+        args: --accept-routes
+
+    - name: Load Proxmox SSH key
+      shell: bash
+      env:
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
+        SSH_KNOWN_HOSTS: ${{ inputs.ssh-known-hosts }}
+      run: |
+        test -n "$SSH_PRIVATE_KEY"
+        test -n "$SSH_KNOWN_HOSTS"
+
+        # The bpg provider trusts unknown host keys on first use, so pin them
+        mkdir -p ~/.ssh
+        chmod 700 ~/.ssh
+        printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        chmod 600 ~/.ssh/known_hosts
+
+        # providers.tf uses ssh { agent = true }
+        sock="$RUNNER_TEMP/ssh-agent.sock"
+        ssh-agent -a "$sock" > /dev/null
+        printf '%s\n' "$SSH_PRIVATE_KEY" | SSH_AUTH_SOCK="$sock" ssh-add -
+        echo "SSH_AUTH_SOCK=$sock" >> "$GITHUB_ENV"
+
+    - name: Wait for Proxmox API
+      shell: bash
+      run: |
+        test -n "$TF_VAR_proxmox_endpoint"
+        url="${TF_VAR_proxmox_endpoint%/}/api2/json/version"
+        for _ in $(seq 1 30); do
+          # Any HTTP status (even 401) means the subnet route works
+          code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)
+          if [ "$code" != "000" ]; then
+            echo "Proxmox API reachable (HTTP $code)"
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "::error::Proxmox API is unreachable over Tailscale. Is a subnet router up and the route approved?"
+        exit 1
+
+    - name: tofu init
+      shell: bash
+      working-directory: tofu
+      run: tofu init -input=false -no-color

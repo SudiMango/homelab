@@ -1,0 +1,79 @@
+name: Tofu apply
+run-name: Tofu ${{ inputs.apply && 'apply' || 'plan' }} on ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the changes (leave unticked to only plan)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tofu-apply
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: tofu
+
+jobs:
+  apply:
+    name: ${{ inputs.apply && 'Plan and apply' || 'Plan' }}
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_ENDPOINT_URL_S3: ${{ secrets.R2_ENDPOINT }}
+      TF_VAR_proxmox_endpoint: ${{ secrets.PROXMOX_ENDPOINT }}
+      TF_VAR_pve_root_password: ${{ secrets.PVE_ROOT_PASSWORD }}
+      TF_VAR_ssh_public_key: ${{ secrets.GUEST_SSH_PUBLIC_KEY }}
+
+    steps:
+      - name: Refuse to apply outside main
+        if: inputs.apply && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Apply only runs on main (got ${GITHUB_REF}). Untick 'apply' to plan another branch."
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up OpenTofu on the homelab network
+        uses: ./.github/actions/tofu-setup
+        with:
+          tailscale-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          tailscale-oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          ssh-private-key: ${{ secrets.PVE_SSH_PRIVATE_KEY }}
+          ssh-known-hosts: ${{ secrets.PVE_SSH_KNOWN_HOSTS }}
+
+      - name: tofu plan
+        id: plan
+        run: |
+          set +e
+          tofu plan -no-color -input=false -lock-timeout=5m -detailed-exitcode \
+            -out="$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/plan.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/plan.log"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Write plan to job summary
+        env:
+          STATUS: ${{ steps.plan.outputs.status }}
+          SHA: ${{ github.sha }}
+        run: |
+          ../.github/scripts/tofu-plan-report.sh "$RUNNER_TEMP/plan.log" "$STATUS" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if plan failed
+        if: steps.plan.outputs.status != '0' && steps.plan.outputs.status != '2'
+        run: exit 1
+
+      - name: tofu apply
+        if: inputs.apply && steps.plan.outputs.status == '2'
+        run: tofu apply -no-color -input=false -lock-timeout=5m "$RUNNER_TEMP/tfplan"
