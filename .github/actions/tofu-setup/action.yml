@@ -32,6 +32,7 @@ runs:
         oauth-client-id: ${{ inputs.tailscale-oauth-client-id }}
         oauth-secret: ${{ inputs.tailscale-oauth-secret }}
         tags: tag:ci
+        args: --accept-dns=false
 
     - name: Load Proxmox SSH key
       shell: bash
