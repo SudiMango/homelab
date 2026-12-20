@@ -70,7 +70,7 @@ services:
       - WEBUI_PORT=8080 # must match "qbittorrent web interface" port number in gluetun's service above
     volumes:
       - ../appdata/qbittorrent:/config
-      - /data:/data
+      - ../data:/data
     depends_on:
       gluetun:
         condition: service_healthy
@@ -106,7 +106,7 @@ services:
       - SLSKD_VPN_GLUETUN_TIMEOUT=5000
     volumes:
       - ../appdata/slskd:/app
-      - /data:/data
+      - ../data:/data
     depends_on:
       gluetun-slskd:
         condition: service_healthy

@@ -10,7 +10,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../appdata/sonarr:/config
-      - /data:/data
+      - ../data:/data
     ports:
       - 8989:8989
 
@@ -25,7 +25,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../appdata/radarr:/config
-      - /data:/data
+      - ../data:/data
     ports:
       - 7878:7878
 
@@ -36,7 +36,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../appdata/lidarr:/config
-      - /data:/data
+      - ../data:/data
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -55,6 +55,6 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ../appdata/bazarr:/config
-      - /data:/data
+      - ../data:/data
     ports:
       - 6767:6767

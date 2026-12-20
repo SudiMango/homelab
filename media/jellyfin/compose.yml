@@ -9,7 +9,7 @@ services:
       - JELLYFIN_PublishedServerUrl=http://192.168.10.120
     volumes:
       - ../appdata/jellyfin:/config
-      - /data:/data
+      - ../data:/data
     devices:
       - /dev/dri:/dev/dri
     ports:
