@@ -73,11 +73,13 @@
 
         - name: Format swap file
           ansible.builtin.command: mkswap /swapfile
-          when: swapfile.changed
+          when: swapfile.changed  # noqa: no-handler
+          changed_when: true
 
         - name: Enable swap file now
           ansible.builtin.command: swapon /swapfile
-          when: swapfile.changed
+          when: swapfile.changed  # noqa: no-handler
+          changed_when: true
 
         - name: Enable swap file on boot
           ansible.builtin.lineinfile:
@@ -127,7 +129,7 @@
           - "--exclude=appdata"
       become: false
       register: media_sync
-    
+
     - name: Lock down .env
       ansible.builtin.file:
         path: "{{ media_dir }}/.env"

@@ -66,12 +66,6 @@
           - "--exclude=tailscale/*"
           - "--exclude=.git"
 
-    - name: Set GATEWAY_IP to the container's IP
-      ansible.builtin.lineinfile:
-        path: /gateway/.env
-        regexp: '^GATEWAY_IP='
-        line: "GATEWAY_IP={{ ansible_host }}"
-
     - name: Lock down .env
       ansible.builtin.file:
         path: /gateway/.env
@@ -86,3 +80,4 @@
   handlers:
     - name: Reload sysctl
       ansible.builtin.command: sysctl -p /etc/sysctl.d/99-tailscale.conf
+      changed_when: true

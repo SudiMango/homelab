@@ -80,6 +80,7 @@ resource "proxmox_virtual_environment_vm" "this" {
     ignore_changes = [
       disk[0].file_id,
       initialization[0].vendor_data_file_id,
+      initialization[0].user_account,
     ]
   }
 }

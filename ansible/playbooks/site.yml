@@ -1,0 +1,6 @@
+# Runs every playbook. Add new ones here.
+- name: Gateway
+  ansible.builtin.import_playbook: gateway.yml
+
+- name: Media
+  ansible.builtin.import_playbook: media.yml
