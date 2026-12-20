@@ -6,7 +6,7 @@ services:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
-      - JELLYFIN_PublishedServerUrl=http://192.168.10.10
+      - JELLYFIN_PublishedServerUrl=http://192.168.10.120
     volumes:
       - ../appdata/jellyfin:/config
       - /data:/data

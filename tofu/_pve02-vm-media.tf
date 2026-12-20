@@ -15,7 +15,6 @@ module "media" {
   vendor_data_file_id = proxmox_virtual_environment_file.vendor_data_pve02.id
   agent               = true
 
-  # Intel iGPU for Jellyfin hardware transcoding (bound to vfio-pci on pve02)
   pci_devices = [{ id = "0000:00:02.0" }]
 
   ip = "192.168.10.120/24"
