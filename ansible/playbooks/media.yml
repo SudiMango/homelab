@@ -125,6 +125,34 @@
         group: "{{ ansible_user }}"
         mode: "0755"
 
+    - name: Install NFS client
+      ansible.builtin.apt:
+        name: nfs-common
+        state: present
+
+    - name: Mount media share from pve01
+      ansible.posix.mount:
+        src: 192.168.10.50:/tank/data/media
+        path: "{{ media_dir }}/data"
+        fstype: nfs
+        opts: defaults,_netdev
+        state: mounted
+
+    - name: Create media folder structure
+      ansible.builtin.file:
+        path: "{{ media_dir }}/data/{{ item }}"
+        state: directory
+        mode: "0755"
+      become: false
+      loop:
+        - downloads/slskd/complete
+        - downloads/slskd/incomplete
+        - downloads/qbittorrent/complete
+        - downloads/qbittorrent/incomplete
+        - movies
+        - shows
+        - music
+
     - name: Copy media folder to /opt/media
       ansible.posix.synchronize:
         src: "{{ playbook_dir }}/../../media/"
@@ -135,6 +163,7 @@
         times: false
         rsync_opts:
           - "--exclude=appdata"
+          - "--exclude=data"
       become: false
       register: media_sync
 
@@ -143,6 +172,15 @@
         path: "{{ media_dir }}/.env"
         mode: "0600"
       when: not (ansible_check_mode and media_sync.changed)
+
+    - name: Create app data folders owned by the login user
+      ansible.builtin.file:
+        path: "{{ media_dir }}/appdata/{{ item }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+      loop: [seerr, slskd]
 
     - name: Start media stack
       community.docker.docker_compose_v2:
