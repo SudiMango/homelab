@@ -1,4 +1,4 @@
-module "gateway" {
+module "seafile" {
   source = "./modules/lxc"
 
   node_name   = "pve01"
