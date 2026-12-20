@@ -19,7 +19,7 @@
       changed_when: false
 
   tasks:
-    - name: apt update and upgrade
+    - name: Update and upgrade apt packages
       ansible.builtin.apt:
         update_cache: true
         upgrade: dist
