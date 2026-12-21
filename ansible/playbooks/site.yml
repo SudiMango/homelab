@@ -7,3 +7,6 @@
 
 - name: Seafile
   ansible.builtin.import_playbook: seafile.yml
+
+- name: PVE02 NVIDIA
+  ansible.builtin.import_playbook: pve02-nvidia.yml

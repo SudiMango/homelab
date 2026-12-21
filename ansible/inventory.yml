@@ -2,6 +2,14 @@ all:
   vars:
     ansible_user: root
   children:
+    nodes:
+      hosts:
+        pve01:
+          ansible_host: 192.168.10.50
+        pve02:
+          ansible_host: 192.168.10.51
+        rpi_qdevice:
+          ansible_host: 192.168.10.55
     lxcs:
       hosts:
         gateway:
