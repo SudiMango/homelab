@@ -6,10 +6,14 @@ module "immich" {
   hostname    = "immich"
   description = "cloud photo and video storage for my homelab"
 
-  cores     = 4
+  cores     = 2
   memory    = 4096
   swap      = 1024
-  disk_size = 8
+  disk_size = 20
+
+  devices = [
+    { path = "/dev/dri/renderD128", gid = 992 },
+  ]
 
   bind_mounts = [{
     host_path      = "/tank/data/immich"

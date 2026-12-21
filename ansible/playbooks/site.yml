@@ -13,6 +13,3 @@
 
 - name: Immich
   ansible.builtin.import_playbook: immich.yml
-
-- name: Immich ML
-  ansible.builtin.import_playbook: immich-ml.yml
