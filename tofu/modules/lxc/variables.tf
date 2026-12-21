@@ -86,6 +86,15 @@ variable "tun" {
   default     = false
 }
 
+variable "bind_mounts" {
+  description = "Host paths to bind-mount into the container"
+  type = list(object({
+    host_path      = string
+    container_path = string
+  }))
+  default = []
+}
+
 variable "start_on_boot" {
   type    = bool
   default = true

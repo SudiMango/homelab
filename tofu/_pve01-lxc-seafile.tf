@@ -11,6 +11,11 @@ module "seafile" {
   swap      = 1024
   disk_size = 8
 
+  bind_mounts = [{
+    host_path      = "/tank/data/seafile"
+    container_path = "/opt/seafile/data"
+  }]
+
   template_file_id = proxmox_download_file.debian_trixie_lxc_pve01.id
 
   ip = "192.168.10.102/24"
