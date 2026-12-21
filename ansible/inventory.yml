@@ -16,6 +16,10 @@ all:
           ansible_host: 192.168.10.100
         seafile:
           ansible_host: 192.168.10.102
+        immich:
+          ansible_host: 192.168.10.103
+        immich_ml:
+          ansible_host: 192.168.10.121
     vms:
       hosts:
         media:
