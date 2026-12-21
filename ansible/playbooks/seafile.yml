@@ -74,5 +74,6 @@
     - name: Start seafile stack
       community.docker.docker_compose_v2:
         project_src: "{{ seafile_dir }}"
+        files: [seafile-server.yml]
         state: present
       when: not (ansible_check_mode and (docker_install.changed or seafile_sync.changed))
