@@ -66,6 +66,7 @@
         group: false
         checksum: true
         times: false
+        delay_updates: false
         # runtime data stays on the container, not overwritten from the laptop
         rsync_opts:
           - "--exclude=caddy/data"
@@ -73,6 +74,8 @@
           - "--exclude=pihole/etc-pihole"
           - "--exclude=tailscale/*"
           - "--exclude=.git"
+          - "--inplace"
+      notify: Reload caddy
 
     - name: Lock down .env
       ansible.builtin.file:
@@ -86,6 +89,12 @@
         state: present
 
   handlers:
+    - name: Reload caddy
+      ansible.builtin.command: docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+      args:
+        chdir: /gateway
+      changed_when: true
+
     - name: Reload sysctl
       ansible.builtin.command: sysctl -p /etc/sysctl.d/99-tailscale.conf
       changed_when: true

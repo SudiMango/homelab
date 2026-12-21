@@ -4,3 +4,6 @@
 
 - name: Media
   ansible.builtin.import_playbook: media.yml
+
+- name: Seafile
+  ansible.builtin.import_playbook: seafile.yml

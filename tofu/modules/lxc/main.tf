@@ -30,6 +30,14 @@ resource "proxmox_virtual_environment_container" "this" {
     size         = var.disk_size
   }
 
+  dynamic "mount_point" {
+    for_each = var.bind_mounts
+    content {
+      volume = mount_point.value.host_path
+      path   = mount_point.value.container_path
+    }
+  }
+
   network_interface {
     name   = "eth0"
     bridge = "vmbr0"
