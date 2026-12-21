@@ -80,10 +80,10 @@ variable "nesting" {
   default     = true
 }
 
-variable "tun" {
-  description = "Pass through /dev/net/tun (Tailscale, VPNs)"
-  type        = bool
-  default     = false
+variable "devices" {
+  description = "Host device paths to pass through, e.g. /dev/net/tun, /dev/nvidia0"
+  type        = list(string)
+  default     = []
 }
 
 variable "bind_mounts" {

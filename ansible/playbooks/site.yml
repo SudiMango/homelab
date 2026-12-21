@@ -7,3 +7,12 @@
 
 - name: Seafile
   ansible.builtin.import_playbook: seafile.yml
+
+- name: PVE02 NVIDIA
+  ansible.builtin.import_playbook: pve02-nvidia.yml
+
+- name: Immich
+  ansible.builtin.import_playbook: immich.yml
+
+- name: Immich ML
+  ansible.builtin.import_playbook: immich-ml.yml

@@ -1,0 +1,88 @@
+- name: Set up NVIDIA drivers on pve02
+  hosts: pve02
+  gather_facts: false
+  vars:
+    nvidia_version: "580.196.07"
+    nvidia_url: "https://us.download.nvidia.com/XFree86/Linux-x86_64/{{ nvidia_version }}/NVIDIA-Linux-x86_64-{{ nvidia_version }}.run"
+
+  tasks:
+    - name: Install build dependencies
+      ansible.builtin.apt:
+        name: [pve-headers, build-essential, dkms, curl]
+        state: present
+        update_cache: true
+
+    - name: Blacklist nouveau
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/blacklist-nouveau.conf
+        content: |
+          blacklist nouveau
+          options nouveau modeset=0
+        mode: "0644"
+      register: blacklist
+
+    - name: Rebuild initramfs
+      ansible.builtin.command: update-initramfs -u -k all
+      when: blacklist.changed  # noqa: no-handler
+      changed_when: true
+
+    - name: Reboot
+      ansible.builtin.reboot:
+      when: blacklist.changed  # noqa: no-handler
+
+    - name: Check installed driver
+      ansible.builtin.command: nvidia-smi --query-gpu=driver_version --format=csv,noheader
+      register: drv
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Download driver
+      ansible.builtin.get_url:
+        url: "{{ nvidia_url }}"
+        dest: /root/nvidia.run
+        mode: "0755"
+      when: drv.stdout != nvidia_version
+
+    - name: Install driver
+      ansible.builtin.command: sh /root/nvidia.run --silent --dkms --no-x-check
+      when: drv.stdout != nvidia_version
+      changed_when: true
+
+    - name: Remove driver installer
+      ansible.builtin.file:
+        path: /root/nvidia.run
+        state: absent
+
+    - name: Load nvidia-uvm at boot
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/nvidia-uvm.conf
+        content: "nvidia-uvm\n"
+        mode: "0644"
+
+    - name: Load nvidia-uvm now
+      community.general.modprobe:
+        name: nvidia-uvm
+        state: present
+
+    - name: Create nvidia0 and nvidiactl device nodes
+      ansible.builtin.command: nvidia-smi
+      changed_when: false
+
+    - name: Create uvm device nodes
+      ansible.builtin.command: nvidia-modprobe -u -c=0
+      changed_when: false
+
+    - name: Create nvidia device nodes via udev
+      ansible.builtin.copy:
+        dest: /etc/udev/rules.d/70-nvidia.rules
+        content: |
+          KERNEL=="nvidia", RUN+="/usr/bin/nvidia-modprobe -c 0"
+          KERNEL=="nvidia_uvm", RUN+="/usr/bin/nvidia-modprobe -c 0 -u"
+        mode: "0644"
+      notify: Reload udev rules
+
+  handlers:
+    - name: Reload udev rules
+      ansible.builtin.command: udevadm control --reload-rules
+      changed_when: true
