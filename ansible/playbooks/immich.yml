@@ -66,6 +66,7 @@
         rsync_opts:
           - "--exclude=data"
           - "--exclude=cache"
+          - "--exclude=model-cache"
       register: immich_sync
 
     - name: Lock down .env

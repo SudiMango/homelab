@@ -21,7 +21,8 @@ resource "proxmox_virtual_environment_container" "this" {
   dynamic "device_passthrough" {
     for_each = var.devices
     content {
-      path = device_passthrough.value
+      path = device_passthrough.value.path
+      gid  = device_passthrough.value.gid
     }
   }
 

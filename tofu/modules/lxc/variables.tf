@@ -81,9 +81,12 @@ variable "nesting" {
 }
 
 variable "devices" {
-  description = "Host device paths to pass through, e.g. /dev/net/tun, /dev/nvidia0"
-  type        = list(string)
-  default     = []
+  description = "Host devices to pass through. gid is the group inside the container that owns the node (e.g. render)"
+  type = list(object({
+    path = string
+    gid  = optional(number)
+  }))
+  default = []
 }
 
 variable "bind_mounts" {

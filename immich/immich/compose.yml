@@ -10,11 +10,26 @@ services:
       - /etc/localtime:/etc/localtime:ro
     env_file:
       - .env
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
     ports:
       - "2283:2283"
     depends_on:
       - redis
       - database
+    restart: always
+    healthcheck:
+      disable: false
+
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}-openvino
+    volumes:
+      - ./model-cache:/cache
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    env_file:
+      - .env
     restart: always
     healthcheck:
       disable: false

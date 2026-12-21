@@ -11,7 +11,7 @@ module "gateway" {
   swap      = 512
   disk_size = 8
 
-  devices = ["/dev/net/tun"]
+  devices = [{ path = "/dev/net/tun" }]
 
   template_file_id = proxmox_download_file.debian_trixie_lxc_pve01.id
 
