@@ -7,7 +7,7 @@ module "immich" {
   description = "cloud photo and video storage for my homelab"
 
   cores     = 2
-  memory    = 6144
+  memory    = 4096
   swap      = 1024
   disk_size = 20
 
