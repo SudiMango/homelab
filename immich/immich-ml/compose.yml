@@ -1,0 +1,20 @@
+name: immich-ml
+
+services:
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}-cuda
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    volumes:
+      - ./model-cache:/cache
+    environment:
+      - MACHINE_LEARNING_REQUEST_THREADS=2
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
