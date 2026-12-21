@@ -1,0 +1,78 @@
+- name: Set up Seafile LXC
+  hosts: seafile
+  gather_facts: false
+  vars:
+    seafile_dir: /opt/seafile
+
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 22
+        timeout: 120
+      delegate_to: localhost
+    - name: Ensure python3 is present
+      ansible.builtin.raw: test -x /usr/bin/python3 || (apt-get update && apt-get install -y python3)
+      changed_when: false
+
+  tasks:
+    - name: Update and upgrade apt packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+
+    - name: Install required packages
+      ansible.builtin.apt:
+        name: [curl, ca-certificates, rsync]
+        state: present
+
+    - name: Check whether Docker is installed
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: docker_bin
+
+    - name: Download Docker install script
+      ansible.builtin.get_url:
+        url: https://get.docker.com
+        dest: /tmp/get-docker.sh
+        mode: "0755"
+      when: not docker_bin.stat.exists
+
+    - name: Run Docker install script
+      ansible.builtin.command: sh /tmp/get-docker.sh
+      args:
+        creates: /usr/bin/docker
+      register: docker_install
+
+    - name: Remove Docker install script
+      ansible.builtin.file:
+        path: /tmp/get-docker.sh
+        state: absent
+
+    - name: Create seafile folder
+      ansible.builtin.file:
+        path: "{{ seafile_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy seafile folder to /opt/seafile
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../../seafile/"
+        dest: "{{ seafile_dir }}/"
+        owner: false
+        group: false
+        checksum: true
+        times: false
+      register: seafile_sync
+
+    - name: Lock down .env
+      ansible.builtin.file:
+        path: "{{ seafile_dir }}/.env"
+        mode: "0600"
+      when: not (ansible_check_mode and seafile_sync.changed)
+
+    - name: Start seafile stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ seafile_dir }}"
+        state: present
+      when: not (ansible_check_mode and (docker_install.changed or seafile_sync.changed))

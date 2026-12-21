@@ -6,6 +6,8 @@ all:
       hosts:
         gateway:
           ansible_host: 192.168.10.100
+        seafile:
+          ansible_host: 192.168.10.102
     vms:
       hosts:
         media:
