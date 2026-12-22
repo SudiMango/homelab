@@ -17,7 +17,8 @@ module "media" {
 
   pci_devices = [{ id = "0000:00:02.0" }]
 
-  ip = "192.168.10.120/24"
+  ip          = "192.168.10.120/24"
+  dns_servers = ["192.168.10.100"]
 
   ssh_public_keys = [var.ssh_public_key, var.ci_ssh_public_key]
 }
