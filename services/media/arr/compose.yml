@@ -29,21 +29,6 @@ services:
     ports:
       - 7878:7878
 
-  lidarr:
-    container_name: lidarr
-    image: lscr.io/linuxserver/lidarr:latest
-    restart: unless-stopped
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - ../appdata/lidarr:/config
-      - ../data:/data
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-    ports:
-      - 8686:8686
-
   bazarr:
     image: lscr.io/linuxserver/bazarr:latest
     container_name: bazarr
