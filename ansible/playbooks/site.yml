@@ -13,3 +13,9 @@
 
 - name: Immich
   ansible.builtin.import_playbook: immich.yml
+
+- name: pve02 NFS
+  ansible.builtin.import_playbook: pve02-nfs.yml
+
+- name: LLM
+  ansible.builtin.import_playbook: llm.yml

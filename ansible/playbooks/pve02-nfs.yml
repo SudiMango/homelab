@@ -1,0 +1,17 @@
+- name: Mount NFS shares on pve02
+  hosts: pve02
+  gather_facts: false
+
+  tasks:
+    - name: Install NFS client
+      ansible.builtin.apt:
+        name: nfs-common
+        state: present
+
+    - name: Mount llm share from pve01
+      ansible.posix.mount:
+        src: 192.168.10.50:/tank/data/llm
+        path: /mnt/llm
+        fstype: nfs
+        opts: defaults,_netdev
+        state: mounted

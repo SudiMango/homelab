@@ -82,6 +82,13 @@ music.sudicodes.xyz {
                 reverse_proxy 192.168.10.103:2283
         }
 
+        # ai
+
+        @llm host llm.home.sudicodes.xyz
+        handle @llm {
+                reverse_proxy 192.168.10.121:8080
+        }
+
         # media stack
 
         @jellyfin host jellyfin.home.sudicodes.xyz
