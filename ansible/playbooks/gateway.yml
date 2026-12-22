@@ -58,33 +58,27 @@
     - name: Apply sysctl before starting Tailscale
       ansible.builtin.meta: flush_handlers
 
-    - name: Copy gateway folder to /gateway
+    - name: Copy gateway folder to /opt/gateway
       ansible.posix.synchronize:
         src: "{{ playbook_dir }}/../../services/gateway/"
-        dest: /gateway/
+        dest: /opt/gateway/
         owner: false
         group: false
         checksum: true
         times: false
         delay_updates: false
-        # runtime data stays on the container, not overwritten from the laptop
         rsync_opts:
-          - "--exclude=caddy/data"
-          - "--exclude=caddy/config"
-          - "--exclude=pihole/etc-pihole"
-          - "--exclude=tailscale/*"
-          - "--exclude=.git"
           - "--inplace"
       notify: Reload caddy
 
     - name: Lock down .env
       ansible.builtin.file:
-        path: /gateway/.env
+        path: /opt/gateway/.env
         mode: "0600"
 
     - name: Start gateway stack
       community.docker.docker_compose_v2:
-        project_src: /gateway
+        project_src: /opt/gateway
         build: always
         state: present
 
@@ -92,7 +86,7 @@
     - name: Reload caddy
       ansible.builtin.command: docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
       args:
-        chdir: /gateway
+        chdir: /opt/gateway
       changed_when: true
 
     - name: Reload sysctl

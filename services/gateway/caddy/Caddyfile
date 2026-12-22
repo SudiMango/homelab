@@ -45,7 +45,8 @@ music.sudicodes.xyz {
 
         @pihole host pihole.home.sudicodes.xyz
         handle @pihole {
-            reverse_proxy pihole:80
+        redir / /admin/ permanent
+        reverse_proxy pihole:80
         }
 
         # monitoring stack
