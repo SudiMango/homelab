@@ -6,7 +6,7 @@ Proxmox homelab, provisioned with OpenTofu and configured with Ansible.
 |---|---|
 | [tofu/](tofu/) | OpenTofu: creates the LXCs and VMs on Proxmox |
 | [ansible/](ansible/) | Ansible: configures them (packages, Docker, deploys the stacks) |
-| [gateway/](gateway/) | Docker Compose stack for the gateway LXC: Pi-hole, Caddy, Tailscale (see its [README](gateway/README.md)) |
+| [services/gateway/](services/gateway/) | Docker Compose stack for the gateway LXC: Pi-hole, Caddy, Tailscale (see its [README](services/gateway/README.md)) |
 
 ## Guests
 
@@ -34,7 +34,7 @@ cd ansible && ansible-playbook playbooks/gateway.yml            # add --check --
 ## Secrets (all gitignored)
 
 - `tofu/terraform.tfvars`: Proxmox endpoint, root password, IPs, SSH public key (see `terraform.tfvars.example`)
-- `gateway/.env`: Pi-hole password, Cloudflare and Tailscale tokens
+- `services/gateway/.env`: Pi-hole password, Cloudflare and Tailscale tokens
 - `tofu/.env.r2`: R2 keys and endpoint for the tofu state backend, loaded by direnv via `tofu/.envrc` (see `.env.r2.example`)
 
 OpenTofu state lives in the `homelab-tfstate` R2 bucket (see `tofu/backend.tf`), shared by local runs and CI.
@@ -46,7 +46,7 @@ CI only shows plans; all jobs run on GitHub-hosted runners. Jobs that touch Prox
 | Workflow | When | Does |
 |---|---|---|
 | Tofu CI | PRs and pushes to `main` touching `tofu/` | `fmt`, `validate`, TFLint; on same-repo PRs, `tofu plan` as a sticky comment |
-| Ansible CI | PRs and pushes to `main` touching `ansible/`, `gateway/`, `media/` | ansible-lint, compose validation; on same-repo PRs, `site.yml --check --diff` as a sticky comment |
+| Ansible CI | PRs and pushes to `main` touching `ansible/`, `services/` | ansible-lint, compose validation; on same-repo PRs, `site.yml --check --diff` as a sticky comment |
 
 CI never applies anything: apply from your laptop, on an up-to-date `main` after merging. Ansible CI uses the same CI SSH key as tofu, so its public half must be in each guest's `authorized_keys`.
 

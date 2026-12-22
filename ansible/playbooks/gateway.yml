@@ -60,7 +60,7 @@
 
     - name: Copy gateway folder to /gateway
       ansible.posix.synchronize:
-        src: "{{ playbook_dir }}/../../gateway/"
+        src: "{{ playbook_dir }}/../../services/gateway/"
         dest: /gateway/
         owner: false
         group: false

@@ -155,7 +155,7 @@
 
     - name: Copy media folder to /opt/media
       ansible.posix.synchronize:
-        src: "{{ playbook_dir }}/../../media/"
+        src: "{{ playbook_dir }}/../../services/media/"
         dest: "{{ media_dir }}/"
         owner: false
         group: false

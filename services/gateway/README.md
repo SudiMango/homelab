@@ -25,7 +25,7 @@ Needs the PVE root password and SSH key on the PVE host, a filled-in `.env`, and
    cd tofu && tofu init && tofu apply
    ```
    Unprivileged, nesting on, and `/dev/net/tun` passed through. Passthrough only works when the provider logs in as `root@pam` with a password, not an API token.
-2. **Create `gateway/.env`**:
+2. **Create `services/gateway/.env`**:
    ```
    GATEWAY_IP=...             # overwritten by Ansible with the LXC IP
    PIHOLE_PASSWORD=...

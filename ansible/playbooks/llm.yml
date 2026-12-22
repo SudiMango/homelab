@@ -119,7 +119,7 @@
 
     - name: Copy llm folder to /opt/llm
       ansible.posix.synchronize:
-        src: "{{ playbook_dir }}/../../llm/"
+        src: "{{ playbook_dir }}/../../services/llm/"
         dest: "{{ llm_dir }}/"
         owner: false
         group: false

@@ -5,15 +5,13 @@ on:
     branches: [main]
     paths:
       - "ansible/**"
-      - "gateway/**"
-      - "media/**"
+      - "services/**"
       - ".github/workflows/ansible-ci.yml"
   push:
     branches: [main]
     paths:
       - "ansible/**"
-      - "gateway/**"
-      - "media/**"
+      - "services/**"
       - ".github/workflows/ansible-ci.yml"
 
 permissions:
@@ -45,10 +43,10 @@ jobs:
 
       - name: Validate Docker Compose files
         run: |
-          cp gateway/.env.example gateway/.env
-          cp media/.env.example media/.env
-          docker compose -f gateway/compose.yml config --quiet
-          docker compose -f media/compose.yml config --quiet
+          cp services/gateway/.env.example services/gateway/.env
+          cp services/media/.env.example services/media/.env
+          docker compose -f services/gateway/compose.yml config --quiet
+          docker compose -f services/media/compose.yml config --quiet
 
   check:
     name: Check (dry run)
