@@ -15,6 +15,6 @@ Docker Compose stack for the `media` VM (VMID 120, `192.168.10.120`, pve02), dep
     - Moderate NAT = off
     - NAT-PMP (Port Forwarding) = on
     - VPN Accelerator = on
-3. Create an NFS share `tank/data/media` and share it with `192.168.10.120`
+3. Create an NFS share `tank/data/media` on pve01 and share it with `192.168.10.120`
 4. Set up the VM: `make apply-media`
 5. Configure each app in its web UI on first run
