@@ -57,7 +57,7 @@
 
     - name: Copy seafile folder to /opt/seafile
       ansible.posix.synchronize:
-        src: "{{ playbook_dir }}/../../seafile/"
+        src: "{{ playbook_dir }}/../../services/seafile/"
         dest: "{{ seafile_dir }}/"
         owner: false
         group: false

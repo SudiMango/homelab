@@ -51,6 +51,7 @@ services:
       TS_ROUTES: 192.168.10.0/24
       TS_EXTRA_ARGS: --advertise-exit-node
       TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_DEBUG_FIREWALL_MODE: nftables
     volumes:
       - ./tailscale:/var/lib/tailscale
 

@@ -6,9 +6,9 @@ module "immich" {
   hostname    = "immich"
   description = "cloud photo and video storage for my homelab"
 
-  cores     = 2
-  memory    = 4096
-  swap      = 1024
+  cores     = 4
+  memory    = 8192
+  swap      = 2048
   disk_size = 20
 
   devices = [
@@ -22,7 +22,8 @@ module "immich" {
 
   template_file_id = proxmox_download_file.debian_trixie_lxc_pve01.id
 
-  ip = "192.168.10.103/24"
+  ip          = "192.168.10.103/24"
+  dns_servers = ["192.168.10.100"]
 
   ssh_public_keys = [var.ssh_public_key, var.ci_ssh_public_key]
 }

@@ -57,7 +57,7 @@
 
     - name: Copy immich folder to /opt/immich
       ansible.posix.synchronize:
-        src: "{{ playbook_dir }}/../../immich/immich/"
+        src: "{{ playbook_dir }}/../../services/immich/immich/"
         dest: "{{ immich_dir }}/"
         owner: false
         group: false

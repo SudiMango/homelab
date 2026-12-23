@@ -45,7 +45,8 @@ music.sudicodes.xyz {
 
         @pihole host pihole.home.sudicodes.xyz
         handle @pihole {
-            reverse_proxy pihole:80
+        redir / /admin/ permanent
+        reverse_proxy pihole:80
         }
 
         # monitoring stack
@@ -96,6 +97,11 @@ music.sudicodes.xyz {
                 reverse_proxy 192.168.10.120:8096
         }
 
+        @jellystat host jellystat.home.sudicodes.xyz
+        handle @jellystat {
+                reverse_proxy 192.168.10.120:3000
+        }
+
         @qbt host qbt.home.sudicodes.xyz
         handle @qbt {
                 reverse_proxy 192.168.10.120:8080
@@ -121,16 +127,6 @@ music.sudicodes.xyz {
                 reverse_proxy 192.168.10.120:7878
         }
 
-        @lidarr host lidarr.home.sudicodes.xyz
-        handle @lidarr {
-                reverse_proxy 192.168.10.120:8686
-        }
-
-        @navidrome host navidrome.home.sudicodes.xyz
-        handle @navidrome {
-                reverse_proxy 192.168.10.120:4533
-        }
-
         # music stack
 
         @slskd host slskd.home.sudicodes.xyz
@@ -142,6 +138,8 @@ music.sudicodes.xyz {
         handle @music {
                 reverse_proxy 192.168.10.120:3001
         }
+
+        # other
 
         handle {
                 respond "no such service" 404

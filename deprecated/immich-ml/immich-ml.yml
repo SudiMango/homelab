@@ -1,0 +1,148 @@
+- name: Set up Immich ML LXC
+  hosts: immich_ml
+  gather_facts: false
+  vars:
+    nvidia_version: "580.196.07"
+    nvidia_url: "https://us.download.nvidia.com/XFree86/Linux-x86_64/{{ nvidia_version }}/NVIDIA-Linux-x86_64-{{ nvidia_version }}.run"
+    immich_ml_dir: /opt/immich-ml
+
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 22
+        timeout: 120
+      delegate_to: localhost
+    - name: Ensure python3 is present
+      ansible.builtin.raw: test -x /usr/bin/python3 || (apt-get update && apt-get install -y python3)
+      changed_when: false
+
+  tasks:
+    - name: Update and upgrade apt packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+
+    - name: Install required packages
+      ansible.builtin.apt:
+        name: [curl, ca-certificates, rsync, gnupg]
+        state: present
+
+    # Userspace driver only, the kernel module comes from pve02. Version must match pve02-nvidia.yml.
+    - name: Check installed driver
+      ansible.builtin.command: nvidia-smi --query-gpu=driver_version --format=csv,noheader
+      register: drv
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Download driver
+      ansible.builtin.get_url:
+        url: "{{ nvidia_url }}"
+        dest: /root/nvidia.run
+        mode: "0755"
+      when: drv.stdout != nvidia_version
+
+    - name: Install userspace driver
+      ansible.builtin.command: sh /root/nvidia.run --silent --no-kernel-module --no-x-check
+      when: drv.stdout != nvidia_version
+      changed_when: true
+
+    - name: Remove driver installer
+      ansible.builtin.file:
+        path: /root/nvidia.run
+        state: absent
+
+    - name: Check whether Docker is installed
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: docker_bin
+
+    - name: Download Docker install script
+      ansible.builtin.get_url:
+        url: https://get.docker.com
+        dest: /tmp/get-docker.sh
+        mode: "0755"
+      when: not docker_bin.stat.exists
+
+    - name: Run Docker install script
+      ansible.builtin.command: sh /tmp/get-docker.sh
+      args:
+        creates: /usr/bin/docker
+      register: docker_install
+
+    - name: Remove Docker install script
+      ansible.builtin.file:
+        path: /tmp/get-docker.sh
+        state: absent
+
+    - name: Download NVIDIA container toolkit key
+      ansible.builtin.get_url:
+        url: https://nvidia.github.io/libnvidia-container/gpgkey
+        dest: /usr/share/keyrings/nvidia-container-toolkit-keyring.asc
+        mode: "0644"
+
+    - name: Add NVIDIA container toolkit repo
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/nvidia-container-toolkit.list
+        content: "deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.asc] https://nvidia.github.io/libnvidia-container/stable/deb/$(ARCH) /\n"
+        mode: "0644"
+
+    - name: Install NVIDIA container toolkit
+      ansible.builtin.apt:
+        name: nvidia-container-toolkit
+        state: present
+        update_cache: true
+
+    - name: Configure Docker NVIDIA runtime
+      ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
+      register: ctk
+      changed_when: "'Wrote updated config' in ctk.stdout"
+      notify: Restart docker
+
+    # Containers in an LXC can't manage device cgroups
+    - name: Disable cgroups in NVIDIA container runtime
+      ansible.builtin.lineinfile:
+        path: /etc/nvidia-container-runtime/config.toml
+        regexp: '^#?no-cgroups ='
+        line: no-cgroups = true
+      notify: Restart docker
+
+    - name: Apply Docker restart before starting containers
+      ansible.builtin.meta: flush_handlers
+
+    - name: Create immich-ml folder
+      ansible.builtin.file:
+        path: "{{ immich_ml_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy immich-ml folder to /opt/immich-ml
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../../immich/immich-ml/"
+        dest: "{{ immich_ml_dir }}/"
+        owner: false
+        group: false
+        checksum: true
+        times: false
+        rsync_opts:
+          - "--exclude=model-cache"
+      register: immich_ml_sync
+
+    - name: Lock down .env
+      ansible.builtin.file:
+        path: "{{ immich_ml_dir }}/.env"
+        mode: "0600"
+      when: not (ansible_check_mode and immich_ml_sync.changed)
+
+    - name: Start immich-ml stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ immich_ml_dir }}"
+        state: present
+      when: not (ansible_check_mode and (docker_install.changed or immich_ml_sync.changed))
+
+  handlers:
+    - name: Restart docker
+      ansible.builtin.systemd:
+        name: docker
+        state: restarted

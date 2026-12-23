@@ -1,62 +1,68 @@
 # Homelab
 
-Proxmox homelab, provisioned with OpenTofu and configured with Ansible.
+A small two-node Proxmox cluster in a 10" rack, with a Raspberry Pi as the qdevice. pve01 runs the core services, pve02 runs some heavier and experimental stuff. Infrastructure is managed with OpenTofu and Ansible, and the services run as Docker Compose stacks.
 
-| Folder | What |
-|---|---|
-| [tofu/](tofu/) | OpenTofu: creates the LXCs and VMs on Proxmox |
-| [ansible/](ansible/) | Ansible: configures them (packages, Docker, deploys the stacks) |
-| [gateway/](gateway/) | Docker Compose stack for the gateway LXC: Pi-hole, Caddy, Tailscale (see its [README](gateway/README.md)) |
+<p align="center">
+  <img src="docs/images/rack.jpg" alt="Rack" width="350">
+</p>
 
-## Guests
+## Topology
 
-| Name | VMID | IP | Role |
-|---|---|---|---|
-| gateway | 100 | 192.168.10.6 | DNS, reverse proxy, Tailscale (LXC, managed here) |
-| monitor | 101 | 192.168.10.7 | Monitoring stack (not managed here yet) |
-| media | 102 | 192.168.10.10 | Media stack (not managed here yet) |
+```mermaid
+---
+config:
+  layout: elk
+  flowchart:
+    wrappingWidth: 320
+    nodeSpacing: 40
+    rankSpacing: 35
+---
+flowchart TB
+    router[Router]
+    switch[Switch]
+    router --- switch
 
-## Usage
+    subgraph pve01["pve01 @192.168.10.50"]
+        direction TB
+        nfs[(NFS share)]
+        gateway["<b>100 gateway</b> (LXC)<div style='margin-top:8px;opacity:0.65'>caddy, tailscale, pihole</div>"]
+        monitor["<b>101 monitor</b> (LXC)<div style='margin-top:8px;opacity:0.65'>grafana, prometheus, alertmanager<br/>uptime kuma, homepage</div>"]
+        seafile["<b>102 seafile</b> (LXC)"]
+        immich["<b>103 immich</b> (LXC)"]
+        vault["<b>104 vault</b> (LXC)<div style='margin-top:8px;opacity:0.65'>vaultwarden, infisical</div>"]
+        nfs ~~~ gateway ~~~ monitor ~~~ seafile ~~~ immich ~~~ vault
+    end
 
-Prerequisites: OpenTofu, Ansible (`ansible-core` plus `ansible.posix` and `community.docker`), `rsync`, and an SSH key loaded in `ssh-agent`.
+    subgraph pve02["pve02 @192.168.10.51"]
+        direction TB
+        media["<b>120 media</b> (VM)<div style='margin-top:8px;opacity:0.65'>jellyfin, aurral, *arr stack</div>"]
+        llm["<b>121 llm</b> (LXC)<div style='margin-top:8px;opacity:0.65'>ollama, open webui</div>"]
+        media ~~~ llm
+    end
 
-```bash
-make gateway      # tofu apply, then run the gateway playbook
+    rpi["<b>rpi</b> @192.168.10.55<div style='margin-top:8px;opacity:0.65'>qdevice</div>"]
+
+    hdd[("<b>HDD bay</b><div style='margin-top:8px;opacity:0.65'>2 x 3TB HDD<br/>ZFS mirror</div>")]
+
+    switch --- pve01
+    switch --- pve02
+    switch --- rpi
+    pve01 -- USB --- hdd
 ```
 
-Or run the tools separately:
+## Hardware specs
 
-```bash
-cd tofu && tofu init && tofu plan && tofu apply
-cd ansible && ansible-playbook playbooks/gateway.yml            # add --check --diff for a dry run
-```
+| Node | Hardware | CPU | RAM | GPU | Storage |
+|---|---|---|---|---|---|
+| pve01 | Lenovo ThinkCentre Tiny M720q | Intel Core i5-8500T | 16 GB DDR4 | n/a | 240 GB SSD (boot) |
+| pve02 | ASUS ROG Strix GL503GE | Intel Core i7-8750H | 16 GB DDR4 | GTX 1050 Ti | 128 GB SSD (boot), 1 TB 2.5" HDD |
+| rpi | Raspberry Pi Model B Rev 2 | ARM1176JZF-S | 512 MB | n/a | 32 GB SD card |
 
-## Secrets (all gitignored)
+## Repo layout
 
-- `tofu/terraform.tfvars`: Proxmox endpoint, root password, IPs, SSH public key (see `terraform.tfvars.example`)
-- `gateway/.env`: Pi-hole password, Cloudflare and Tailscale tokens
-- `tofu/.env.r2`: R2 keys and endpoint for the tofu state backend, loaded by direnv via `tofu/.envrc` (see `.env.r2.example`)
-
-OpenTofu state lives in the `homelab-tfstate` R2 bucket (see `tofu/backend.tf`), shared by local runs and CI.
-
-## CI/CD
-
-CI only shows plans; all jobs run on GitHub-hosted runners. Jobs that touch Proxmox join the tailnet as `tag:ci` and reach the LAN through the subnet router.
-
-| Workflow | When | Does |
-|---|---|---|
-| Tofu CI | PRs and pushes to `main` touching `tofu/` | `fmt`, `validate`, TFLint; on same-repo PRs, `tofu plan` as a sticky comment |
-| Ansible CI | PRs and pushes to `main` touching `ansible/`, `gateway/`, `media/` | ansible-lint, compose validation; on same-repo PRs, `site.yml --check --diff` as a sticky comment |
-
-CI never applies anything: apply from your laptop, on an up-to-date `main` after merging. Ansible CI uses the same CI SSH key as tofu, so its public half must be in each guest's `authorized_keys`.
-
-Repository secrets:
-
-| Secret | Value |
+| Path | Contents |
 |---|---|
-| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` | CI's R2 token and the `https://<account>.r2.cloudflarestorage.com` endpoint |
-| `PROXMOX_ENDPOINT`, `PVE_ROOT_PASSWORD`, `GUEST_SSH_PUBLIC_KEY` | Same as `proxmox_endpoint`, `pve_root_password`, `ssh_public_key` in `terraform.tfvars` |
-| `PVE_SSH_PRIVATE_KEY` | Private key of a CI-only keypair whose public key is in root's `authorized_keys` on the nodes |
-| `CI_SSH_PUBLIC_KEY` | Public half of that keypair; same as `ci_ssh_public_key` in `terraform.tfvars` |
-| `PVE_SSH_KNOWN_HOSTS` | `ssh-keyscan` output for each node's IP, pinning their host keys |
-| `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` | Tailscale OAuth client with the `auth_keys` write scope and tag `tag:ci` |
+| [tofu/](tofu/) | OpenTofu: Proxmox LXCs and VMs |
+| [ansible/](ansible/) | Ansible: host and service configuration |
+| [services/](services/) | Docker Compose stacks, one folder per service |
+| [Makefile](Makefile) | `plan` / `apply` shortcuts for tofu and ansible |
