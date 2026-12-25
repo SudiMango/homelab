@@ -5,6 +5,7 @@ resources:
   - podlet-api.yml
   - podlet-frontend.yml
   - podlet-service.yml
+  - ingress.yml
 secretGenerator:
   - name: postgres-secrets
     envs:
