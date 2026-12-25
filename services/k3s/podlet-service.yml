@@ -1,0 +1,38 @@
+# frontend service
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podlet-frontend
+spec:
+  selector:
+    app: podlet
+    component: frontend
+  ports:
+    - port: 3000
+
+# api service
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podlet-api
+spec:
+  selector:
+    app: podlet
+    component: api
+  ports:
+    - port: 8080
+
+# db service
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podlet-db
+spec:
+  selector:
+    app: podlet
+    component: db
+  ports:
+    - port: 5432
