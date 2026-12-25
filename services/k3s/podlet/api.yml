@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podlet-api
+  labels:
+    app: podlet
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: podlet
+      component: api
+  template:
+    metadata:
+      labels:
+        app: podlet
+        component: api
+    spec:
+      # migration job
+      initContainers:
+        - name: migrate
+          image: ghcr.io/sudimango/podlet/api:d8d3aa3dcd16062b412de1a7fad279e18c26f496
+          envFrom:
+            - secretRef:
+                name: postgres-secrets
+          env:
+            - name: PGHOST
+              value: podlet-db
+            - name: PGSSLMODE
+              value: disable
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              export PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD" PGDATABASE="$POSTGRES_DB"
+              exec goose -dir /app/sql/migrations postgres "" up
+      containers:
+        - name: podlet-api
+          image: ghcr.io/sudimango/podlet/api:d8d3aa3dcd16062b412de1a7fad279e18c26f496
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: postgres-secrets
+            - secretRef:
+                name: api-secrets
+          env:
+            - name: POSTGRES_HOST
+              value: podlet-db
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: BASE_URL
+              value: http://0.0.0.0:8080
+            - name: GITHUB_PRIVATE_KEY
+              value: /etc/github/podlet-local-dev.private-key.pem
+          volumeMounts:
+            - name: github-key
+              mountPath: /etc/github
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: github-key
+          secret:
+            secretName: github-key

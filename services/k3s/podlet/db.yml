@@ -1,0 +1,75 @@
+# db deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podlet-db
+  labels:
+    app: podlet
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: podlet
+      component: db
+  template:
+    metadata:
+      labels:
+        app: podlet
+        component: db
+    spec:
+      securityContext:
+        runAsUser: 70
+        runAsGroup: 70
+      containers:
+        - name: podlet-db
+          image: postgres:17-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: postgres-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: podlet-db-data
+
+# db persistent volume
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: podlet-db-pv
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes:
+    - ReadWriteOnce
+  mountOptions:
+    - hard
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  nfs:
+    server: 192.168.10.50
+    path: /tank/k3s_dbdata/podlet
+
+# db pvc
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: podlet-db-data
+  labels:
+    app: podlet
+spec:
+  storageClassName: ""
+  volumeName: podlet-db-pv
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podlet-frontend
+  labels:
+    app: podlet
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: podlet
+      component: frontend
+  template:
+    metadata:
+      labels:
+        app: podlet
+        component: frontend
+    spec:
+      containers:
+        - name: podlet-frontend
+          image: ghcr.io/sudimango/podlet/frontend:d8d3aa3dcd16062b412de1a7fad279e18c26f496
+          ports:
+            - containerPort: 3000

@@ -1,0 +1,107 @@
+- name: Common setup
+  hosts: [k3s-master, k3s-worker-01, k3s-worker-02]
+  become: true
+  gather_facts: false
+  vars:
+    swap_size: 512M
+
+  tasks:
+    - name: Update and upgrade apt packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+
+    - name: Install required packages
+      ansible.builtin.apt:
+        name: [curl, tree, htop, ncdu, nfs-common]
+        state: present
+
+    - name: Set up swap file
+      block:
+        - name: Create swap file
+          ansible.builtin.command: fallocate -l {{ swap_size }} /swapfile
+          args:
+            creates: /swapfile
+          register: swapfile
+
+        - name: Restrict swap file permissions
+          ansible.builtin.file:
+            path: /swapfile
+            mode: "0600"
+          when: not (ansible_check_mode and swapfile.changed)
+
+        - name: Format swap file
+          ansible.builtin.command: mkswap /swapfile
+          when: swapfile.changed  # noqa: no-handler
+          changed_when: true
+
+        - name: Enable swap file now
+          ansible.builtin.command: swapon /swapfile
+          when: swapfile.changed  # noqa: no-handler
+          changed_when: true
+
+        - name: Enable swap file on boot
+          ansible.builtin.lineinfile:
+            path: /etc/fstab
+            line: "/swapfile none swap sw 0 0"
+
+    - name: Check whether k3s is installed
+      ansible.builtin.stat:
+        path: /usr/local/bin/k3s
+      register: k3s_bin
+
+    - name: Download k3s install script
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /tmp/get-k3s.sh
+        mode: "0755"
+      when: not k3s_bin.stat.exists
+
+- name: Install k3s server
+  hosts: k3s-master
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Run k3s install script
+      ansible.builtin.command: sh /tmp/get-k3s.sh
+      args:
+        creates: /usr/local/bin/k3s
+      environment:
+        INSTALL_K3S_EXEC: "server --node-taint node-role.kubernetes.io/control-plane:NoSchedule"
+      when: not k3s_bin.stat.exists
+
+- name: Install k3s agent
+  hosts: [k3s-worker-01, k3s-worker-02]
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Read node token from k3s-master
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      delegate_to: k3s-master
+      register: node_token
+      no_log: true
+      when: not k3s_bin.stat.exists
+
+    - name: Run k3s install script as agent
+      ansible.builtin.command: sh /tmp/get-k3s.sh
+      args:
+        creates: /usr/local/bin/k3s
+      environment:
+        K3S_URL: "https://{{ hostvars['k3s-master'].ansible_host }}:6443"
+        K3S_TOKEN: "{{ node_token.content | b64decode | trim }}"
+      no_log: true
+      when: not k3s_bin.stat.exists
+
+- name: Clean up
+  hosts: [k3s-master, k3s-worker-01, k3s-worker-02]
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Remove k3s install script
+      ansible.builtin.file:
+        path: /tmp/get-k3s.sh
+        state: absent
