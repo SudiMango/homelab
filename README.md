@@ -26,18 +26,21 @@ flowchart TB
         direction TB
         nfs[(NFS share)]
         gateway["<b>100 gateway</b> (LXC)<div style='margin-top:8px;opacity:0.65'>caddy, tailscale, pihole</div>"]
-        monitor["<b>101 monitor</b> (LXC)<div style='margin-top:8px;opacity:0.65'>grafana, prometheus, alertmanager<br/>uptime kuma, homepage</div>"]
+        monitor["<b>101 monitor</b> (LXC)<div style='margin-top:8px;opacity:0.65'>grafana, prometheus, alertmanager<br/>uptime kuma, homarr</div>"]
         seafile["<b>102 seafile</b> (LXC)"]
         immich["<b>103 immich</b> (LXC)"]
         vault["<b>104 vault</b> (LXC)<div style='margin-top:8px;opacity:0.65'>vaultwarden, infisical</div>"]
-        nfs ~~~ gateway ~~~ monitor ~~~ seafile ~~~ immich ~~~ vault
+        k3smaster["<b>110 k3s-master</b> (VM)<div style='margin-top:8px;opacity:0.65'>k3s control plane</div>"]
+        k3sworker1["<b>111 k3s-worker-01</b> (VM)<div style='margin-top:8px;opacity:0.65'>k3s worker</div>"]
+        nfs ~~~ gateway ~~~ monitor ~~~ seafile ~~~ immich ~~~ vault ~~~ k3smaster ~~~ k3sworker1
     end
 
     subgraph pve02["pve02 @192.168.10.51"]
         direction TB
         media["<b>120 media</b> (VM)<div style='margin-top:8px;opacity:0.65'>jellyfin, aurral, *arr stack</div>"]
         llm["<b>121 llm</b> (LXC)<div style='margin-top:8px;opacity:0.65'>ollama, open webui</div>"]
-        media ~~~ llm
+        k3sworker2["<b>130 k3s-worker-02</b> (VM)<div style='margin-top:8px;opacity:0.65'>k3s worker</div>"]
+        media ~~~ llm ~~~ k3sworker2
     end
 
     rpi["<b>rpi</b> @192.168.10.55<div style='margin-top:8px;opacity:0.65'>qdevice</div>"]
