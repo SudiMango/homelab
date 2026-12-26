@@ -8,7 +8,6 @@ services:
       redis:
         condition: service_started
     image: infisical/infisical:latest
-    pull_policy: always
     env_file: .env
     ports:
       - 80:8080
