@@ -64,7 +64,7 @@
         checksum: true
         times: false
       register: monitor_sync
-      notify: Restart prometheus and alertmanager
+      notify: Restart required items
 
     - name: Lock down .env
       ansible.builtin.file:
@@ -80,6 +80,6 @@
       when: not (ansible_check_mode and (docker_install.changed or monitor_sync.changed))
 
   handlers:
-    - name: Restart prometheus and alertmanager
-      ansible.builtin.command: docker restart prometheus alertmanager
+    - name: Restart required items
+      ansible.builtin.command: docker restart prometheus alertmanager grafana loki alloy
       changed_when: true

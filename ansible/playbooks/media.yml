@@ -40,6 +40,7 @@
       ansible.builtin.apt:
         name:
           - "linux-modules-extra-{{ kernel.stdout }}"
+          - linux-image-generic
           - intel-media-va-driver-non-free
           - vainfo
         state: present
