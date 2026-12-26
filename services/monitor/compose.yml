@@ -45,10 +45,20 @@ services:
     ports:
       - "9093:9093"
 
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    volumes:
+      - kuma_data:/app/data
+    ports:
+      - "3001:3001"
+
 volumes:
   prometheus_data:
   grafana_data:
   alertmanager_data:
+  kuma_data:
 
 secrets:
   discord_webhook:
