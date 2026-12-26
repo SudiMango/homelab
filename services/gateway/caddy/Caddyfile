@@ -53,22 +53,32 @@ music.sudicodes.xyz {
 
         @grafana host grafana.home.sudicodes.xyz
         handle @grafana {
-                reverse_proxy 192.168.10.7:3000
+                reverse_proxy 192.168.10.101:3000
         }
 
         @prometheus host prometheus.home.sudicodes.xyz
         handle @prometheus {
-                reverse_proxy 192.168.10.7:9090
+                reverse_proxy 192.168.10.101:9090
         }
 
         @alertmanager host alertmanager.home.sudicodes.xyz
         handle @alertmanager {
-                reverse_proxy 192.168.10.7:9093
+                reverse_proxy 192.168.10.101:9093
         }
 
         @kuma host kuma.home.sudicodes.xyz
         handle @kuma {
-                reverse_proxy 192.168.10.7:3001
+                reverse_proxy 192.168.10.101:3001
+        }
+
+        @speedtest host speedtest.home.sudicodes.xyz
+        handle @speedtest {
+                reverse_proxy 192.168.10.101:8765
+        }
+
+        @dash host dash.home.sudicodes.xyz
+        handle @dash {
+                reverse_proxy 192.168.10.101:7575
         }
 
         # cloud
@@ -137,6 +147,11 @@ music.sudicodes.xyz {
         @radarr host radarr.home.sudicodes.xyz
         handle @radarr {
                 reverse_proxy 192.168.10.120:7878
+        }
+
+        @bazarr host bazarr.home.sudicodes.xyz
+        handle @bazarr {
+                reverse_proxy 192.168.10.120:6767
         }
 
         # music stack

@@ -1,0 +1,38 @@
+groups:
+  - name: machines
+    rules:
+      - alert: MachineDown
+        expr: up{job="node"} == 0
+        for: 2m
+        annotations:
+          summary: "{{ $labels.instance }} is down"
+
+      - alert: DiskAlmostFull
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) > 85
+        for: 10m
+        annotations:
+          summary: "{{ $labels.instance }} root disk is {{ $value | printf \"%.0f\" }}% full"
+
+      - alert: MemoryAlmostFull
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 10m
+        annotations:
+          summary: "{{ $labels.instance }} RAM is {{ $value | printf \"%.0f\" }}% used"
+
+  - name: lxcs
+    rules:
+      - alert: LXCDown
+        expr: pve_up{id=~"lxc/.*"} * on(id) group_left(name) pve_guest_info == 0
+        for: 2m
+        labels:
+          instance: "{{ $labels.name }}"
+        annotations:
+          summary: "{{ $labels.name }} LXC is down"
+
+      - alert: LXCDiskAlmostFull
+        expr: 100 * pve_disk_usage_bytes{id=~"lxc/.*"} / pve_disk_size_bytes * on(id) group_left(name) pve_guest_info > 85
+        for: 10m
+        labels:
+          instance: "{{ $labels.name }}"
+        annotations:
+          summary: "{{ $labels.name }} LXC disk is {{ $value | printf \"%.0f\" }}% full"

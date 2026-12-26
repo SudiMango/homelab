@@ -104,7 +104,7 @@
     - name: Disable cgroups in NVIDIA container runtime
       ansible.builtin.lineinfile:
         path: /etc/nvidia-container-runtime/config.toml
-        regexp: '^#?no-cgroups ='
+        regexp: "^#?no-cgroups ="
         line: no-cgroups = true
       notify: Restart docker
 

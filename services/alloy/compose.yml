@@ -1,0 +1,15 @@
+name: alloy
+
+services:
+  alloy:
+    image: grafana/alloy:latest
+    container_name: alloy
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./config:/etc/alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_data:/var/lib/alloy/data
+
+volumes:
+  alloy_data:

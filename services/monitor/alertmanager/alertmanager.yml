@@ -1,0 +1,23 @@
+route:
+  receiver: discord
+  group_by: [alertname]
+  repeat_interval: 12h
+
+receivers:
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /run/secrets/discord_webhook
+        title: '{{ if eq .Status "firing" }}🔴 {{ .GroupLabels.alertname }} ({{ len .Alerts.Firing }} firing){{ else }}✅ {{ .GroupLabels.alertname }} resolved{{ end }}'
+        # <t:...> is a Discord timestamp, shown in the reader's own timezone
+        message: |
+          {{ range .Alerts.Firing }}
+          🔴 **{{ .Annotations.summary }}**
+          {{ with .Labels.instance }}Machine: `{{ . }}`
+          {{ end }}Started: <t:{{ .StartsAt.Unix }}:f> (<t:{{ .StartsAt.Unix }}:R>)
+          {{ end }}{{ range .Alerts.Resolved }}
+          ✅ ~~{{ .Annotations.summary }}~~
+          {{ with .Labels.instance }}Machine: `{{ . }}`
+          {{ end }}Started: <t:{{ .StartsAt.Unix }}:f>
+          Resolved: <t:{{ .EndsAt.Unix }}:f>
+          {{ end }}
+          [Open Grafana](https://grafana.home.sudicodes.xyz)
