@@ -71,6 +71,11 @@ music.sudicodes.xyz {
                 reverse_proxy 192.168.10.101:3001
         }
 
+        @dash host dash.home.sudicodes.xyz
+        handle @dash {
+                reverse_proxy 192.168.10.101:7575
+        }
+
         # cloud
 
         @seafile host seafile.home.sudicodes.xyz
@@ -137,6 +142,11 @@ music.sudicodes.xyz {
         @radarr host radarr.home.sudicodes.xyz
         handle @radarr {
                 reverse_proxy 192.168.10.120:7878
+        }
+
+        @bazarr host bazarr.home.sudicodes.xyz
+        handle @bazarr {
+                reverse_proxy 192.168.10.120:6767
         }
 
         # music stack

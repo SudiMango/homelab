@@ -54,11 +54,23 @@ services:
     ports:
       - "3001:3001"
 
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:latest
+    container_name: homarr
+    restart: unless-stopped
+    environment:
+      SECRET_ENCRYPTION_KEY: ${HOMARR_ENCRYPTION_KEY}
+    volumes:
+      - homarr_data:/appdata
+    ports:
+      - "7575:7575"
+
 volumes:
   prometheus_data:
   grafana_data:
   alertmanager_data:
   kuma_data:
+  homarr_data:
 
 secrets:
   discord_webhook:
