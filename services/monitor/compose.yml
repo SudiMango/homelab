@@ -50,16 +50,6 @@ services:
     ports:
       - "3100:3100"
 
-  alloy:
-    image: grafana/alloy:latest
-    container_name: alloy
-    hostname: monitor
-    restart: unless-stopped
-    volumes:
-      - ./alloy:/etc/alloy:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - alloy_data:/var/lib/alloy/data
-
   alertmanager:
     image: prom/alertmanager:latest
     container_name: alertmanager

@@ -28,3 +28,6 @@
 
 - name: Monitor
   ansible.builtin.import_playbook: monitor.yml
+
+- name: Alloy
+  ansible.builtin.import_playbook: alloy.yml

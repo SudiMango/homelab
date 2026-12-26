@@ -81,5 +81,5 @@
 
   handlers:
     - name: Restart required items
-      ansible.builtin.command: docker restart prometheus alertmanager grafana loki alloy
+      ansible.builtin.command: docker restart prometheus alertmanager grafana loki
       changed_when: true
