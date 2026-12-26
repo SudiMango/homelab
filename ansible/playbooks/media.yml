@@ -74,12 +74,12 @@
 
         - name: Format swap file
           ansible.builtin.command: mkswap /swapfile
-          when: swapfile.changed  # noqa: no-handler
+          when: swapfile.changed # noqa: no-handler
           changed_when: true
 
         - name: Enable swap file now
           ansible.builtin.command: swapon /swapfile
-          when: swapfile.changed  # noqa: no-handler
+          when: swapfile.changed # noqa: no-handler
           changed_when: true
 
         - name: Enable swap file on boot

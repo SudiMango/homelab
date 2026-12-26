@@ -71,6 +71,11 @@ music.sudicodes.xyz {
                 reverse_proxy 192.168.10.101:3001
         }
 
+        @speedtest host speedtest.home.sudicodes.xyz
+        handle @speedtest {
+                reverse_proxy 192.168.10.101:8765
+        }
+
         @dash host dash.home.sudicodes.xyz
         handle @dash {
                 reverse_proxy 192.168.10.101:7575
