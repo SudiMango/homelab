@@ -26,7 +26,7 @@
 
     - name: Install required packages
       ansible.builtin.apt:
-        name: [curl, ca-certificates, rsync, tree, htop, ncdu]
+        name: [curl, ca-certificates, rsync, tree, htop, ncdu, prometheus-node-exporter]
         state: present
 
     # After a kernel upgrade + reboot, re-run the playbook to get it for the new kernel.

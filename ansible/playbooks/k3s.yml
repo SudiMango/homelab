@@ -13,7 +13,7 @@
 
     - name: Install required packages
       ansible.builtin.apt:
-        name: [curl, tree, htop, ncdu, nfs-common]
+        name: [curl, tree, htop, ncdu, nfs-common, prometheus-node-exporter]
         state: present
 
     - name: Set up swap file

@@ -25,3 +25,6 @@
 
 - name: Vault
   ansible.builtin.import_playbook: vault.yml
+
+- name: Monitor
+  ansible.builtin.import_playbook: monitor.yml

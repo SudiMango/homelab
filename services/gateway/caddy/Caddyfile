@@ -53,22 +53,22 @@ music.sudicodes.xyz {
 
         @grafana host grafana.home.sudicodes.xyz
         handle @grafana {
-                reverse_proxy 192.168.10.7:3000
+                reverse_proxy 192.168.10.101:3000
         }
 
         @prometheus host prometheus.home.sudicodes.xyz
         handle @prometheus {
-                reverse_proxy 192.168.10.7:9090
+                reverse_proxy 192.168.10.101:9090
         }
 
         @alertmanager host alertmanager.home.sudicodes.xyz
         handle @alertmanager {
-                reverse_proxy 192.168.10.7:9093
+                reverse_proxy 192.168.10.101:9093
         }
 
         @kuma host kuma.home.sudicodes.xyz
         handle @kuma {
-                reverse_proxy 192.168.10.7:3001
+                reverse_proxy 192.168.10.101:3001
         }
 
         # cloud

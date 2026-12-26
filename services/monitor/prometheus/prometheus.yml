@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 30s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: node
+    static_configs:
+      - targets: ["192.168.10.50:9100"]
+        labels:
+          instance: pve01
+      - targets: ["192.168.10.51:9100"]
+        labels:
+          instance: pve02
+      - targets: ["192.168.10.120:9100"]
+        labels:
+          instance: media
+      - targets: ["192.168.10.110:9100"]
+        labels:
+          instance: k3s-master
+      - targets: ["192.168.10.111:9100"]
+        labels:
+          instance: k3s-worker-01
+      - targets: ["192.168.10.130:9100"]
+        labels:
+          instance: k3s-worker-02
