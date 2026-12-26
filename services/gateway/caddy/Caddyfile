@@ -83,6 +83,18 @@ music.sudicodes.xyz {
                 reverse_proxy 192.168.10.103:2283
         }
 
+        # vault
+
+        @vault host vault.home.sudicodes.xyz
+        handle @vault {
+                reverse_proxy 192.168.10.104:8081
+        }
+
+        @infisical host infisical.home.sudicodes.xyz
+        handle @infisical {
+                reverse_proxy 192.168.10.104:80
+        }
+
         # ai
 
         @llm host llm.home.sudicodes.xyz

@@ -1,0 +1,103 @@
+- name: Set up Vault LXC
+  hosts: vault
+  gather_facts: false
+  vars:
+    vaultwarden_dir: /opt/vaultwarden
+    infisical_dir: /opt/infisical
+
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 22
+        timeout: 120
+      delegate_to: localhost
+    - name: Ensure python3 is present
+      ansible.builtin.raw: test -x /usr/bin/python3 || (apt-get update && apt-get install -y python3)
+      changed_when: false
+
+  tasks:
+    - name: Update and upgrade apt packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+
+    - name: Install required packages
+      ansible.builtin.apt:
+        name: [curl, ca-certificates, rsync]
+        state: present
+
+    - name: Check whether Docker is installed
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: docker_bin
+
+    - name: Download Docker install script
+      ansible.builtin.get_url:
+        url: https://get.docker.com
+        dest: /tmp/get-docker.sh
+        mode: "0755"
+      when: not docker_bin.stat.exists
+
+    - name: Run Docker install script
+      ansible.builtin.command: sh /tmp/get-docker.sh
+      args:
+        creates: /usr/bin/docker
+      register: docker_install
+
+    - name: Remove Docker install script
+      ansible.builtin.file:
+        path: /tmp/get-docker.sh
+        state: absent
+
+    - name: Create vaultwarden folder
+      ansible.builtin.file:
+        path: "{{ vaultwarden_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Create infisical folder
+      ansible.builtin.file:
+        path: "{{ infisical_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy vaultwarden folder to /opt/vaultwarden
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../../services/vaultwarden/"
+        dest: "{{ vaultwarden_dir }}/"
+        owner: false
+        group: false
+        checksum: true
+        times: false
+      register: vaultwarden_sync
+
+    - name: Copy infisical folder to /opt/infisical
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../../services/infisical/"
+        dest: "{{ infisical_dir }}/"
+        owner: false
+        group: false
+        checksum: true
+        times: false
+      register: infisical_sync
+
+    - name: Lock down infisical .env
+      ansible.builtin.file:
+        path: "{{ infisical_dir }}/.env"
+        mode: "0600"
+      when: not (ansible_check_mode and infisical_sync.changed)
+
+    - name: Start vaultwarden
+      community.docker.docker_compose_v2:
+        project_src: "{{ vaultwarden_dir }}"
+        files: [compose.yml]
+        state: present
+      when: not (ansible_check_mode and (docker_install.changed or vaultwarden_sync.changed))
+
+    - name: Start infisical
+      community.docker.docker_compose_v2:
+        project_src: "{{ infisical_dir }}"
+        files: [compose.yml]
+        state: present
+      when: not (ansible_check_mode and (docker_install.changed or infisical_sync.changed))

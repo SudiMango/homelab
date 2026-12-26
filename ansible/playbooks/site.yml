@@ -19,3 +19,9 @@
 
 - name: LLM
   ansible.builtin.import_playbook: llm.yml
+
+- name: K3S
+  ansible.builtin.import_playbook: k3s.yml
+
+- name: Vault
+  ansible.builtin.import_playbook: vault.yml
