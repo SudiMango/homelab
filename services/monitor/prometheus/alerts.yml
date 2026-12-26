@@ -1,0 +1,20 @@
+groups:
+  - name: machines
+    rules:
+      - alert: MachineDown
+        expr: up{job="node"} == 0
+        for: 2m
+        annotations:
+          summary: "{{ $labels.instance }} is down"
+
+      - alert: DiskAlmostFull
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) > 85
+        for: 10m
+        annotations:
+          summary: "{{ $labels.instance }} root disk is {{ $value | printf \"%.0f\" }}% full"
+
+      - alert: MemoryAlmostFull
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 10m
+        annotations:
+          summary: "{{ $labels.instance }} RAM is {{ $value | printf \"%.0f\" }}% used"
