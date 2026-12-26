@@ -1,0 +1,12 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:latest
+    container_name: vaultwarden
+    restart: unless-stopped
+    environment:
+      DOMAIN: "https://vault.home.sudicodes.xyz"
+      SIGNUPS_ALLOWED: "false"
+    volumes:
+      - ./data:/data
+    ports:
+      - "8081:80"
