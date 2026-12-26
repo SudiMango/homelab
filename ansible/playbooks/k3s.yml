@@ -13,7 +13,7 @@
 
     - name: Install required packages
       ansible.builtin.apt:
-        name: [curl, tree, htop, ncdu, nfs-common]
+        name: [curl, tree, htop, ncdu, nfs-common, prometheus-node-exporter]
         state: present
 
     - name: Set up swap file
@@ -32,12 +32,12 @@
 
         - name: Format swap file
           ansible.builtin.command: mkswap /swapfile
-          when: swapfile.changed  # noqa: no-handler
+          when: swapfile.changed # noqa: no-handler
           changed_when: true
 
         - name: Enable swap file now
           ansible.builtin.command: swapon /swapfile
-          when: swapfile.changed  # noqa: no-handler
+          when: swapfile.changed # noqa: no-handler
           changed_when: true
 
         - name: Enable swap file on boot

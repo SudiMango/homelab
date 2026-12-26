@@ -1,4 +1,4 @@
-SERVICES := gateway immich seafile llm media
+SERVICES := gateway immich seafile llm media vault monitor
 NODES := pve01 pve02
 
 .PHONY: plan apply gateway $(addprefix plan-,$(SERVICES) $(NODES)) $(addprefix apply-,$(SERVICES) $(NODES))

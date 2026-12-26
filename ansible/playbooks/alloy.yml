@@ -1,0 +1,32 @@
+- name: Set up Alloy
+  hosts: [gateway, monitor, seafile, immich, vault, llm, media]
+  gather_facts: false
+  become: true
+  vars:
+    alloy_dir: /opt/alloy
+
+  tasks:
+    - name: Create alloy folder
+      ansible.builtin.file:
+        path: "{{ alloy_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy alloy folder to /opt/alloy
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../services/alloy/"
+        dest: "{{ alloy_dir }}/"
+        mode: "0644"
+        directory_mode: "0755"
+      notify: Restart alloy
+
+    - name: Start alloy
+      community.docker.docker_compose_v2:
+        project_src: /opt/alloy
+        state: present
+      when: not ansible_check_mode
+
+  handlers:
+    - name: Restart alloy
+      ansible.builtin.command: docker restart alloy
+      changed_when: true

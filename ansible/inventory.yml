@@ -1,3 +1,4 @@
+---
 all:
   vars:
     ansible_user: root
@@ -14,14 +15,16 @@ all:
       hosts:
         gateway:
           ansible_host: 192.168.10.100
+        monitor:
+          ansible_host: 192.168.10.101
         seafile:
           ansible_host: 192.168.10.102
         immich:
           ansible_host: 192.168.10.103
-        llm:
-          ansible_host: 192.168.10.121
         vault:
           ansible_host: 192.168.10.104
+        llm:
+          ansible_host: 192.168.10.121
     vms:
       hosts:
         media:
