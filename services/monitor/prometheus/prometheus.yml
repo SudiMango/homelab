@@ -34,3 +34,10 @@ scrape_configs:
       - targets: ["192.168.10.130:9100"]
         labels:
           instance: k3s-worker-02
+
+  - job_name: pve
+    metrics_path: /pve
+    params:
+      target: ["192.168.10.50"]
+    static_configs:
+      - targets: ["pve-exporter:9221"]

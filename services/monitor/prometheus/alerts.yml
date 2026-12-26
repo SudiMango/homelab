@@ -18,3 +18,21 @@ groups:
         for: 10m
         annotations:
           summary: "{{ $labels.instance }} RAM is {{ $value | printf \"%.0f\" }}% used"
+
+  - name: lxcs
+    rules:
+      - alert: LXCDown
+        expr: pve_up{id=~"lxc/.*"} * on(id) group_left(name) pve_guest_info == 0
+        for: 2m
+        labels:
+          instance: "{{ $labels.name }}"
+        annotations:
+          summary: "{{ $labels.name }} LXC is down"
+
+      - alert: LXCDiskAlmostFull
+        expr: 100 * pve_disk_usage_bytes{id=~"lxc/.*"} / pve_disk_size_bytes * on(id) group_left(name) pve_guest_info > 85
+        for: 10m
+        labels:
+          instance: "{{ $labels.name }}"
+        annotations:
+          summary: "{{ $labels.name }} LXC disk is {{ $value | printf \"%.0f\" }}% full"

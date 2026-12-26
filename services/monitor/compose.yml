@@ -14,6 +14,16 @@ services:
     ports:
       - "9090:9090"
 
+  pve-exporter:
+    image: prompve/prometheus-pve-exporter:latest
+    container_name: pve-exporter
+    restart: unless-stopped
+    environment:
+      PVE_USER: prometheus@pve
+      PVE_TOKEN_NAME: exporter
+      PVE_TOKEN_VALUE: ${PVE_TOKEN_VALUE}
+      PVE_VERIFY_SSL: "false"
+
   grafana:
     image: grafana/grafana:latest
     container_name: grafana
