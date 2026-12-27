@@ -397,7 +397,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "- [**Uptime Kuma**](https://kuma.home.sudicodes.xyz): is each service up\n- [**Speedtest**](https://speedtest.home.sudicodes.xyz): internet speed history\n- [**Alertmanager**](https://alertmanager.home.sudicodes.xyz): active and silenced alerts\n- [**Prometheus**](https://prometheus.home.sudicodes.xyz): raw metrics and queries\n- [**Proxmox**](https://pve.home.sudicodes.xyz): manage LXCs and VMs\n- [**Homarr**](https://dash.home.sudicodes.xyz): all homelab apps"
+        "content": "- [**Phone display**](/d/homelab-phone?kiosk&hideLogo&theme=dark): fullscreen stats for the wall phone\n- [**Uptime Kuma**](https://kuma.home.sudicodes.xyz): is each service up\n- [**Speedtest**](https://speedtest.home.sudicodes.xyz): internet speed history\n- [**Alertmanager**](https://alertmanager.home.sudicodes.xyz): active and silenced alerts\n- [**Prometheus**](https://prometheus.home.sudicodes.xyz): raw metrics and queries\n- [**Proxmox**](https://pve.home.sudicodes.xyz): manage LXCs and VMs\n- [**Homarr**](https://dash.home.sudicodes.xyz): all homelab apps"
       },
       "fieldConfig": {
         "defaults": {},
